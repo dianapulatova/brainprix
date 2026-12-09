@@ -1,0 +1,1542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>BrainPrix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --red:#e63329; --red-dark:#b91f18; --red-soft:rgba(230,51,41,.10);
+  --bg:#f2f3f6; --bg2:#e8eaef; --surface:#ffffff; --surface2:#f6f7f9;
+  --ink:#17181c; --ink2:#5a5e68; --line:#dfe1e8;
+  --track:#26282f; --gold:#f5a623; --green:#1d9e62; --blue:#2470d8;
+  --shadow:0 10px 28px rgba(20,22,30,.10);
+  --bottom-pad:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f1116; --bg2:#0a0b0f; --surface:#191c23; --surface2:#21242d;
+    --ink:#f2f3f6; --ink2:#a6abb8; --line:#2c303b;
+    --track:#e8eaef; --shadow:0 10px 28px rgba(0,0,0,.45);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
+  color:var(--ink); font-family:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  padding-bottom:var(--bottom-pad); min-height:100vh;
+}
+h1,h2,h3,.disp{font-family:"Rajdhani","Barlow",sans-serif; letter-spacing:.01em}
+button{font-family:inherit; cursor:pointer}
+button,[role="button"],select,input:not([type="checkbox"]){min-height:44px}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px 48px}
+.checker{height:10px;background:repeating-conic-gradient(#17181c 0% 25%,#f4f4f4 0% 50%) 0 0/20px 20px;opacity:.9}
+@media (prefers-color-scheme: dark){.checker{background:repeating-conic-gradient(#e8eaef 0% 25%,#17181c 0% 50%) 0 0/20px 20px}}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:2px solid transparent;border-radius:12px;padding:10px 18px;
+  font-weight:700;font-size:16px;background:var(--red);color:#fff;
+  transition:transform .08s ease, background .15s ease; text-decoration:none;
+}
+.btn:active{transform:scale(.97)}
+.btn:hover{background:var(--red-dark)}
+.btn.ghost{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--red);color:var(--red)}
+.btn.dark{background:var(--track);color:var(--bg)}
+.btn.small{padding:6px 12px;font-size:14px;min-height:38px;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px}
+.chip b{color:var(--red)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+input[type="text"],input[type="password"],input[type="number"],select{
+  width:100%;border:2px solid var(--line);border-radius:12px;padding:10px 14px;
+  font-size:16px;background:var(--surface);color:var(--ink);font-family:inherit;
+}
+input:focus,select:focus{outline:none;border-color:var(--red)}
+label.flabel{display:block;font-weight:700;font-size:14px;margin:14px 0 6px;color:var(--ink2)}
+.hidden{display:none !important}
+.mut{color:var(--ink2)}
+.err{background:#fdecea;border:1px solid #f3b8b3;color:#8f1d16;border-radius:12px;padding:10px 14px;font-weight:600;font-size:15px}
+@media (prefers-color-scheme: dark){.err{background:#3a1714;border-color:#6e2a24;color:#ffb4ac}}
+.ok{background:#e6f6ee;border:1px solid #a9dfc4;color:#0d6b40;border-radius:12px;padding:10px 14px;font-weight:600;font-size:15px}
+@media (prefers-color-scheme: dark){.ok{background:#123326;border-color:#1f5c40;color:#8fe3b6}}
+
+/* ---------- F1 logo ---------- */
+.f1logo{display:block;aspect-ratio:640/230}
+.f1-big{width:min(430px,86vw);height:auto;margin:0 auto}
+.f1-small{width:104px;height:37px}
+
+/* ---------- Loading ---------- */
+#screen-loading{min-height:88vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
+.loadbar{width:min(320px,80vw);height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.loadbar i{display:block;height:100%;width:40%;background:var(--red);border-radius:99px;animation:load 1.1s ease-in-out infinite alternate}
+@keyframes load{from{transform:translateX(-30%)}to{transform:translateX(190%)}}
+@media (prefers-reduced-motion: reduce){.loadbar i{animation:none;width:100%}}
+
+/* ---------- Auth ---------- */
+#screen-auth{padding-top:26px}
+.auth-hero{text-align:center;padding:10px 8px 4px}
+.auth-hero h1{font-size:clamp(44px,9vw,64px);margin:6px 0 0;line-height:.95;font-weight:700}
+.auth-hero h1 span{color:var(--red)}
+.tagline{font-size:19px;font-weight:600;color:var(--ink2);margin:6px 0 2px}
+.goal-line{font-size:16px;margin:2px 0 0}
+.auth-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px;align-items:start}
+@media (max-width:760px){.auth-grid{grid-template-columns:1fr}}
+.auth-card{padding:20px}
+.auth-card h2{margin:0 0 4px;font-size:24px}
+.profile-tiles{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.tile{
+  display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  background:var(--surface2);border:2px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);
+}
+.tile:hover{border-color:var(--red)}
+.avatar{
+  width:52px;height:52px;border-radius:14px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+  font-size:30px;line-height:1;background:var(--red);color:#fff;
+}
+.tile .tname{font-weight:800;font-size:18px}
+.tile .tsub{font-size:14px;color:var(--ink2);font-weight:600}
+.theme-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
+.theme-opt{
+  border:2px solid var(--line);background:var(--surface2);border-radius:12px;padding:10px 4px;
+  font-size:24px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink);font-weight:700;
+}
+.theme-opt small{font-size:12px}
+.theme-opt.sel{border-color:var(--red);background:var(--red-soft)}
+.rec-code{
+  font-family:ui-monospace,Menlo,monospace;font-size:26px;font-weight:800;letter-spacing:.18em;
+  background:var(--surface2);border:2px dashed var(--red);border-radius:12px;padding:12px;text-align:center;color:var(--red);
+}
+
+/* ---------- F1 car picker ---------- */
+.car-preview{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:10px 8px}
+.car-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.car-tile{border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:8px 6px 6px;color:var(--ink)}
+.car-tile b{display:block;font-size:14px;margin-top:2px}
+.car-tile.sel{border-color:var(--red);background:var(--red-soft)}
+.color-row{margin-top:12px}
+.color-label{display:block;font-weight:700;font-size:14px;color:var(--ink2);margin-bottom:6px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.swatch{width:34px;height:34px;min-height:34px;border-radius:50%;border:2px solid var(--line);padding:0}
+.swatch.sel{border-color:var(--red);box-shadow:0 0 0 3px var(--red-soft)}
+.color-input{width:46px;height:34px;min-height:34px;padding:2px;border:2px solid var(--line);border-radius:10px;background:var(--surface)}
+.carav{flex:0 0 auto;width:96px}
+.lb-car{display:inline-block;width:64px;vertical-align:middle;margin-right:8px}
+
+/* ---------- App shell ---------- */
+.topbar{
+  position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--line);
+}
+.topbar-in{max-width:1060px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:"Rajdhani",sans-serif;font-weight:700;font-size:24px}
+.brand span{color:var(--red)}
+.topstats{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;align-items:center}
+.navrow{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 4px}
+.navbtn{
+  border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;
+  padding:8px 16px;font-weight:700;font-size:15px;min-height:44px;
+}
+.navbtn.on{background:var(--red);border-color:var(--red);color:#fff}
+.hero-band{
+  margin-top:14px;border-radius:20px;padding:20px;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(120deg,#1c1e24 55%,#3d0f0c 130%);
+}
+.hero-band h2{margin:0;font-size:clamp(26px,5vw,36px)}
+.hero-band p{margin:6px 0 0;max-width:560px;font-size:16px;color:#e8d9d7}
+.hero-band .checker{position:absolute;left:0;right:0;bottom:0}
+.layout{display:grid;grid-template-columns:1.65fr 1fr;gap:18px;margin-top:18px;align-items:start}
+@media (max-width:820px){.layout{grid-template-columns:1fr}}
+.panel{padding:18px}
+.panel h3{margin:0 0 10px;font-size:21px}
+.quest{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line)}
+.quest:last-child{border-bottom:none}
+.quest .qic{font-size:22px;line-height:1.2}
+.quest .qbar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:6px}
+.quest .qbar i{display:block;height:100%;background:var(--red)}
+.mode-btn{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:10px;
+  background:var(--surface2);border:2px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);
+}
+.mode-btn:hover{border-color:var(--red)}
+.mode-btn .mic{font-size:26px}
+.mode-btn b{font-size:17px}
+.mode-btn small{display:block;color:var(--ink2);font-weight:600}
+
+/* ---------- Track map ---------- */
+.maplist{display:flex;flex-direction:column;gap:0;margin-top:6px}
+.node-row{display:flex;align-items:center;gap:14px;padding:6px 0}
+.node-row.flip{flex-direction:row-reverse;text-align:right}
+.node-row.flip .node-meta{margin-left:auto}
+.node{
+  width:74px;height:74px;border-radius:50%;flex:0 0 auto;border:3px solid var(--line);
+  background:var(--surface2);color:var(--ink2);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:24px;position:relative;font-weight:700;
+}
+.node small{font-size:10px;font-weight:800;letter-spacing:.04em}
+.node.open{border-color:var(--red);background:var(--surface);color:var(--ink);box-shadow:0 0 0 5px var(--red-soft)}
+.node.done{border-color:var(--green);background:#e9f7f0;color:#0d6b40}
+@media (prefers-color-scheme: dark){.node.done{background:#143327;color:#8fe3b6}}
+.node.boss{border-radius:20px;width:84px;height:84px}
+.node.next{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 4px var(--red-soft)}50%{box-shadow:0 0 0 10px var(--red-soft)}}
+@media (prefers-reduced-motion: reduce){.node.next{animation:none}}
+.node:disabled{cursor:not-allowed;opacity:.75}
+.node-meta{min-width:0}
+.node-meta b{font-size:17px;display:block}
+.node-meta span{font-size:14px;color:var(--ink2);font-weight:600}
+.stars{color:var(--gold);font-size:15px;letter-spacing:2px}
+.connector{width:3px;height:20px;background:repeating-linear-gradient(180deg,var(--ink2) 0 5px,transparent 5px 10px);margin-left:37px;opacity:.5}
+.node-row.flip .connector{margin-left:0;margin-right:37px}
+
+/* ---------- Quiz ---------- */
+.quiz-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+.qprogress{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin:12px 0 4px}
+.qprogress i{display:block;height:100%;background:var(--red);transition:width .3s ease}
+.racebar{display:flex;align-items:center;gap:8px;margin:10px 0}
+.racebar .lane{flex:1;height:16px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);position:relative;overflow:hidden}
+.racebar .car{position:absolute;top:50%;transform:translateY(-50%);font-size:15px;transition:left .4s ease}
+.qcard{padding:22px;margin-top:12px}
+.qskill{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--red)}
+.qtext{font-size:clamp(19px,3.4vw,23px);font-weight:600;line-height:1.45;margin:8px 0 4px;white-space:pre-wrap}
+.passage{
+  background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+  font-size:16.5px;line-height:1.6;margin:10px 0;white-space:pre-wrap;
+}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+@media (max-width:560px){.choices{grid-template-columns:1fr}}
+.choice{
+  text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:14px;
+  padding:13px 15px;font-size:17px;font-weight:600;color:var(--ink);line-height:1.35;
+}
+.choice:hover{border-color:var(--red)}
+.choice.right{border-color:var(--green);background:#e9f7f0;color:#0d6b40}
+.choice.wrong{border-color:var(--red);background:#fdecea;color:#8f1d16}
+@media (prefers-color-scheme: dark){
+  .choice.right{background:#143327;color:#8fe3b6}
+  .choice.wrong{background:#3a1714;color:#ffb4ac}
+}
+.choice:disabled{cursor:default}
+.feedback{margin-top:16px;border-radius:14px;padding:14px 16px;font-size:16px;line-height:1.5}
+.feedback.good{background:#e6f6ee;border:1px solid #a9dfc4;color:#0d6b40}
+.feedback.bad{background:#fdf3e7;border:1px solid #f0d3a8;color:#7c4a03}
+@media (prefers-color-scheme: dark){
+  .feedback.good{background:#123326;border-color:#1f5c40;color:#8fe3b6}
+  .feedback.bad{background:#38260e;border-color:#6b4d1c;color:#ffd9a0}
+}
+.timerpill{font-variant-numeric:tabular-nums}
+
+/* ---------- Garage / ranks / grownups ---------- */
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.shop-item{border:2px solid var(--line);border-radius:16px;padding:14px;text-align:center;background:var(--surface2)}
+.shop-item .sic{font-size:44px;line-height:1.15}
+.shop-item b{display:block;margin-top:4px}
+.shop-item .price{color:var(--red);font-weight:800}
+.shop-item.owned{border-color:var(--green)}
+table.lb{width:100%;border-collapse:collapse}
+table.lb th,table.lb td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:16px}
+table.lb tr.me td{background:var(--red-soft);font-weight:700}
+.skillbar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.skillbar i{display:block;height:100%;background:var(--red)}
+.grow-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.result-big{font-size:52px;text-align:center}
+.center{text-align:center}
+.rowflex{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mt{margin-top:14px}.mb{margin-bottom:10px}
+footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:var(--ink2);font-weight:600;font-size:14px}
+</style>
+</head>
+<body>
+
+<!-- Shared realistic F1 car logo (drawn, unbranded) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="f1body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff5a4e"/><stop offset=".55" stop-color="#e63329"/><stop offset="1" stop-color="#a3160e"/>
+    </linearGradient>
+    <linearGradient id="f1glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d4b5c"/><stop offset="1" stop-color="#141a21"/>
+    </linearGradient>
+    <symbol id="f1car" viewBox="0 0 640 230">
+      <!-- ground shadow -->
+      <ellipse cx="320" cy="204" rx="290" ry="12" fill="#000" opacity=".18"/>
+      <!-- rear wing -->
+      <path d="M52 40 L84 120" stroke="#20232a" stroke-width="13" stroke-linecap="round"/>
+      <rect x="12" y="26" width="76" height="16" rx="7" fill="#20232a"/>
+      <rect x="18" y="102" width="62" height="10" rx="5" fill="#20232a"/>
+      <!-- engine cover + shark fin -->
+      <path d="M84 118 L250 84 L268 108 L126 138 Z" fill="url(#f1body)"/>
+      <path d="M104 112 L238 82 L244 94 L126 122 Z" fill="#20232a" opacity=".85"/>
+      <!-- airbox -->
+      <path d="M252 62 q26 -14 44 2 l-4 20 -38 2 Z" fill="#20232a"/>
+      <ellipse cx="276" cy="70" rx="13" ry="7" fill="#0c0e11"/>
+      <!-- main body / sidepod -->
+      <path d="M96 150 C150 128 210 122 268 118 L300 96 C330 88 356 96 372 116 L430 128 C500 138 552 146 596 152 L600 168 C470 182 240 184 108 172 Z" fill="url(#f1body)"/>
+      <path d="M150 148 C230 134 330 130 420 140 L418 152 C320 146 230 150 160 160 Z" fill="#20232a" opacity=".55"/>
+      <!-- cockpit + halo -->
+      <path d="M292 96 C306 76 344 74 360 94 L352 104 C338 92 314 92 300 104 Z" fill="#20232a"/>
+      <path d="M306 100 C318 84 342 84 352 100" fill="none" stroke="#20232a" stroke-width="7" stroke-linecap="round"/>
+      <!-- driver helmet -->
+      <circle cx="330" cy="94" r="15" fill="#f4f6f8"/>
+      <path d="M318 90 a15 15 0 0 1 24 4 l-24 3 Z" fill="url(#f1glass)"/>
+      <rect x="316" y="86" width="7" height="16" rx="3" fill="#e63329"/>
+      <!-- nose cone -->
+      <path d="M368 116 L560 148 L598 152 L596 162 L430 150 C400 140 380 128 368 116 Z" fill="url(#f1body)"/>
+      <rect x="540" y="140" width="34" height="7" rx="3" fill="#ffd9d5" opacity=".9"/>
+      <!-- floor + diffuser -->
+      <path d="M96 172 L600 168 L606 182 L120 186 Z" fill="#17191e"/>
+      <path d="M96 172 l-14 12 26 2 Z" fill="#17191e"/>
+      <!-- front wing -->
+      <path d="M556 168 L632 162 L636 176 L566 184 Z" fill="#20232a"/>
+      <rect x="618" y="140" width="10" height="34" rx="4" fill="#20232a"/>
+      <!-- rear wheel -->
+      <g>
+        <circle cx="140" cy="168" r="38" fill="#101216"/>
+        <circle cx="140" cy="168" r="37" fill="none" stroke="#2c2f36" stroke-width="3"/>
+        <circle cx="140" cy="168" r="19" fill="#3a3e46"/>
+        <circle cx="140" cy="168" r="19" fill="none" stroke="#e63329" stroke-width="3"/>
+        <circle cx="140" cy="168" r="5" fill="#14161a"/>
+        <path d="M140 152 v32 M124 168 h32 M129 157 l22 22 M151 157 l-22 22" stroke="#14161a" stroke-width="4"/>
+        <path d="M112 140 a38 38 0 0 1 30 -9" fill="none" stroke="#f2f3f6" stroke-width="4" opacity=".55"/>
+      </g>
+      <!-- front wheel -->
+      <g>
+        <circle cx="512" cy="170" r="36" fill="#101216"/>
+        <circle cx="512" cy="170" r="35" fill="none" stroke="#2c2f36" stroke-width="3"/>
+        <circle cx="512" cy="170" r="18" fill="#3a3e46"/>
+        <circle cx="512" cy="170" r="18" fill="none" stroke="#e63329" stroke-width="3"/>
+        <circle cx="512" cy="170" r="5" fill="#14161a"/>
+        <path d="M512 155 v30 M497 170 h30 M501 159 l22 22 M523 159 l-22 22" stroke="#14161a" stroke-width="4"/>
+        <path d="M486 143 a36 36 0 0 1 28 -8" fill="none" stroke="#f2f3f6" stroke-width="4" opacity=".55"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- LOADING -->
+<section id="screen-loading">
+  <svg class="f1logo f1-big" role="img" aria-label="Red Formula 1 race car"><use href="#f1car"/></svg>
+  <h1 style="font-size:46px;margin:4px 0 0">Brain<span style="color:var(--red)">Prix</span></h1>
+  <p class="mut" style="font-weight:700;margin:0">Race. Build. Learn.</p>
+  <div class="loadbar"><i></i></div>
+</section>
+
+<!-- AUTH -->
+<section id="screen-auth" class="hidden">
+  <div class="checker"></div>
+  <div class="wrap">
+    <div class="auth-hero">
+      <svg class="f1logo f1-big" role="img" aria-label="Red Formula 1 race car"><use href="#f1car"/></svg>
+      <h1>Brain<span>Prix</span></h1>
+      <p class="tagline">Race. Build. Learn.</p>
+      <p class="goal-line">🏁 The road to <b>Stuyvesant High School</b> starts here — math, reading &amp; editing, one race at a time.</p>
+    </div>
+
+    <div id="auth-msg"></div>
+
+    <div class="auth-grid">
+      <div class="card auth-card">
+        <h2>Who's racing today?</h2>
+        <p class="mut" style="margin:0;font-weight:600">Tap your name, enter your password, and you're back on the track — right where you left off.</p>
+        <div class="profile-tiles" id="profile-tiles"></div>
+        <div id="login-box" class="hidden">
+          <label class="flabel" for="login-pass">Password for <span id="login-name"></span></label>
+          <input type="password" id="login-pass" autocomplete="current-password" placeholder="Your password" />
+          <div class="rowflex mt">
+            <button class="btn" id="btn-login-go">Start engine 🏎️</button>
+            <button class="btn ghost" id="btn-forgot">Forgot password?</button>
+          </div>
+          <div id="forgot-box" class="hidden">
+            <label class="flabel" for="forgot-code">Recovery code (from sign-up day)</label>
+            <input type="text" id="forgot-code" placeholder="e.g. RACE-4821" style="text-transform:uppercase" />
+            <label class="flabel" for="forgot-newpass">New password</label>
+            <input type="password" id="forgot-newpass" autocomplete="new-password" placeholder="Pick a new password" />
+            <div class="mt"><button class="btn dark" id="btn-reset-go">Reset password</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card auth-card">
+        <h2>New racer? Create your account</h2>
+        <p class="mut" style="margin:0;font-weight:600">Your own driver profile, your own garage, your own road to Stuy.</p>
+        <label class="flabel" for="su-name">Your name</label>
+        <input type="text" id="su-name" placeholder="First name" maxlength="24" />
+        <label class="flabel" for="su-pass">Password</label>
+        <input type="password" id="su-pass" autocomplete="new-password" placeholder="Something you'll remember" />
+        <div class="rowflex">
+          <div style="flex:1;min-width:120px">
+            <label class="flabel" for="su-age">Age</label>
+            <input type="number" id="su-age" min="8" max="15" value="11" />
+          </div>
+          <div style="flex:1;min-width:120px">
+            <label class="flabel" for="su-grade">Grade</label>
+            <select id="su-grade">
+              <option value="4">4th grade</option>
+              <option value="5">5th grade</option>
+              <option value="6" selected>6th grade</option>
+              <option value="7">7th grade</option>
+              <option value="8">8th grade</option>
+            </select>
+          </div>
+        </div>
+        <label class="flabel">Pick your world</label>
+        <div class="theme-pick" id="theme-pick">
+          <button type="button" class="theme-opt sel" data-theme="racing">🏎️<small>Racing</small></button>
+          <button type="button" class="theme-opt" data-theme="quest">🏰<small>Quest</small></button>
+          <button type="button" class="theme-opt" data-theme="space">🚀<small>Space</small></button>
+          <button type="button" class="theme-opt" data-theme="ocean">🌊<small>Ocean</small></button>
+        </div>
+        <label class="flabel">Pick your F1 car — then make it yours</label>
+        <div id="su-car-picker"></div>
+        <p class="mut" style="font-weight:600;font-size:14px;margin:8px 0 0">Real Formula 1 cars only. Your car and colors become your avatar everywhere — and you can change them anytime in the Garage.</p>
+        <div class="mt"><button class="btn" id="btn-signup" style="width:100%">Create my account</button></div>
+        <div id="signup-result" class="hidden mt">
+          <p style="font-weight:700;margin:0 0 6px">⭐ Save your recovery code! If you forget your password, this code is the only way back in.</p>
+          <div class="rec-code" id="rec-code"></div>
+          <div class="mt"><button class="btn dark" id="btn-start-placement" style="width:100%">Saved it — take my Placement Lap →</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="center mt">
+      <button class="btn ghost small" id="btn-grownups-auth">👀 Grown-ups view</button>
+    </div>
+  </div>
+  <div class="checker"></div>
+</section>
+
+<!-- APP -->
+<section id="screen-app" class="hidden">
+  <div class="topbar">
+    <div class="topbar-in">
+      <div class="brand">
+        <svg class="f1logo f1-small" role="img" aria-label="Red Formula 1 race car"><use href="#f1car"/></svg>
+        Brain<span>Prix</span>
+      </div>
+      <div class="topstats">
+        <span class="chip">⭐ <b id="st-xp">0</b> XP</span>
+        <span class="chip">🪙 <b id="st-coins">0</b></span>
+        <span class="chip">🔥 <b id="st-streak">0</b> day streak</span>
+        <span class="chip" id="st-driver">🏎️</span>
+        <button class="btn ghost small" id="btn-logout">Log out</button>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <nav class="navrow" aria-label="Main">
+      <button class="navbtn on" data-view="map">🗺️ Track Map</button>
+      <button class="navbtn" data-view="garage">🔧 Garage</button>
+      <button class="navbtn" data-view="ranks">🏆 Family Leaderboard</button>
+      <button class="navbtn" data-view="grownups">👀 Grown-ups</button>
+    </nav>
+    <div id="app-msg"></div>
+
+    <!-- MAP VIEW -->
+    <div id="view-map">
+      <div class="hero-band">
+        <h2 id="world-title">Race to Stuy Island</h2>
+        <p id="world-sub">20 levels from Pit Lane to the Stuyvesant finish line. Beat the boss races, build your car, and don't let the streak die.</p>
+        <div class="checker"></div>
+      </div>
+      <div class="layout">
+        <div class="card panel">
+          <h3>🏁 The Track — <span id="map-progress" class="mut" style="font-size:16px"></span></h3>
+          <div class="maplist" id="maplist"></div>
+        </div>
+        <div>
+          <div class="card panel">
+            <h3>🎯 Today's Quests</h3>
+            <div id="quests"></div>
+          </div>
+          <div class="card panel mt">
+            <h3>⚡ Quick Modes</h3>
+            <button class="mode-btn" id="btn-sprint"><span class="mic">⏱️</span><span><b>Lap Sprint</b><small>60 seconds. As many questions as you can. Pure speed.</small></span></button>
+            <button class="mode-btn" id="btn-revenge"><span class="mic">🥊</span><span><b>Revenge Rematch</b><small id="revenge-sub">Beat the questions that beat you.</small></span></button>
+            <button class="mode-btn" id="btn-practice"><span class="mic">🛠️</span><span><b>Practice Pits</b><small>Untimed practice with worked examples. No pressure, all learning.</small></span></button>
+          </div>
+          <div class="card panel mt">
+            <h3>🚗 My Ride</h3>
+            <div id="my-ride" style="font-size:17px;font-weight:600"></div>
+            <div class="mt"><button class="btn ghost small" data-goto="garage">Open garage →</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUIZ VIEW -->
+    <div id="view-quiz" class="hidden">
+      <div class="quiz-head">
+        <button class="btn ghost small" id="btn-quit-quiz">← Back to map</button>
+        <h2 id="quiz-title" style="margin:0;font-size:26px"></h2>
+        <span class="chip timerpill" id="quiz-timer">⏱️ 0:00</span>
+        <span class="chip" id="quiz-score">✅ 0</span>
+      </div>
+      <div class="racebar hidden" id="boss-racebar">
+        <span style="font-weight:800">YOU</span>
+        <div class="lane"><span class="car" id="car-you">🏎️</span></div>
+        <span style="font-weight:800">RIVAL</span>
+        <div class="lane"><span class="car" id="car-rival">🏍️</span></div>
+      </div>
+      <div class="qprogress"><i id="qbar" style="width:0%"></i></div>
+      <div class="card qcard" id="qcard"></div>
+    </div>
+
+    <!-- SPRINT VIEW -->
+    <div id="view-sprint" class="hidden">
+      <div class="quiz-head">
+        <button class="btn ghost small" data-quit-sprint>← Back to map</button>
+        <h2 style="margin:0;font-size:26px">⏱️ Lap Sprint</h2>
+        <span class="chip timerpill" id="sprint-clock" style="font-size:18px">60</span>
+        <span class="chip">✅ <b id="sprint-score">0</b></span>
+      </div>
+      <div class="card qcard" id="sprint-card"></div>
+    </div>
+
+    <!-- GARAGE VIEW -->
+    <div id="view-garage" class="hidden">
+      <div class="card panel mt">
+        <h3>🏎️ My F1 Car</h3>
+        <p class="mut" style="font-weight:600;margin-top:0">Your car is your avatar — it shows on your profile, the family leaderboard and the track map. Switch cars or repaint anytime; it updates everywhere instantly.</p>
+        <div id="garage-car-picker"></div>
+      </div>
+      <div class="card panel mt">
+        <h3>🔧 The Garage Shop — spend your 🪙 coins</h3>
+        <p class="mut" style="font-weight:600;margin-top:0">Earn coins in every level, sprint and quest. Helmets, tires, wings and gear are yours to keep.</p>
+        <div class="shop-grid" id="shop-grid"></div>
+      </div>
+    </div>
+
+    <!-- RANKS VIEW -->
+    <div id="view-ranks" class="hidden">
+      <div class="card panel mt">
+        <h3>🏆 Family Leaderboard</h3>
+        <p class="mut" style="font-weight:600;margin-top:0">Ranked by XP. Bragging rights are real.</p>
+        <div style="overflow-x:auto">
+        <table class="lb"><thead><tr><th>#</th><th>Racer</th><th>World</th><th>Level</th><th>XP</th><th>🔥 Streak</th></tr></thead><tbody id="lb-body"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- GROWNUPS VIEW -->
+    <div id="view-grownups" class="hidden">
+      <div class="card panel mt">
+        <h3>👀 Grown-ups view</h3>
+        <p class="mut" style="font-weight:600;margin-top:0">Progress, accuracy and weak spots for every racer. BrainPrix quietly adjusts each child's pace — more challenge for fast finishers, smaller steps, hints and extra review for anyone who needs support. Kids never see pace labels; they're only shown here.</p>
+        <div class="grow-grid" id="grow-grid"></div>
+      </div>
+    </div>
+  </div>
+  <div class="checker"></div>
+  <footer>BrainPrix — Race. Build. Learn. · Built for the road to Stuyvesant 🏁</footer>
+</section>
+
+<script>
+"use strict";
+/* ============================== DATA ============================== */
+var THEMES = {
+  racing:{icon:"🏎️", world:"Race to Stuy Island", sub:"20 levels from Pit Lane to the Stuyvesant finish line. Beat the boss races, build your car, and don't let the streak die."},
+  quest:{icon:"🏰", world:"Quest for Stuy Castle", sub:"20 levels from the village gate to Stuy Castle. Beat the boss guardians, collect gear, and keep your streak alive."},
+  space:{icon:"🚀", world:"Mission: Planet Stuy", sub:"20 levels from launch pad to Planet Stuy. Beat the boss missions, upgrade your ship, and keep your streak alive."},
+  ocean:{icon:"🌊", world:"Voyage to Stuy Island", sub:"20 levels from the harbor to Stuy Island. Beat the boss storms, upgrade your boat, and keep your streak alive."}
+};
+var TRACKS = [
+  {name:"Pit Lane Start", type:"math", icon:"🟢"},
+  {name:"Fraction Freeway", type:"math", icon:"🍕"},
+  {name:"Percent Pass", type:"math", icon:"💯"},
+  {name:"Story Circuit", type:"reading", icon:"📖"},
+  {name:"Rookie Cup", type:"boss", icon:"🏆"},
+  {name:"Algebra Avenue", type:"math", icon:"🔤"},
+  {name:"Geometry Gorge", type:"math", icon:"📐"},
+  {name:"Ratio Rapids", type:"math", icon:"⚖️"},
+  {name:"Inference Infield", type:"reading", icon:"🔎"},
+  {name:"City Grand Prix", type:"boss", icon:"🏙️"},
+  {name:"Word Problem Way", type:"math", icon:"🧩"},
+  {name:"Detail Downs", type:"reading", icon:"🗺️"},
+  {name:"Editing Esses", type:"editing", icon:"✏️"},
+  {name:"Mixed Motorway", type:"mixed", icon:"🛣️"},
+  {name:"Night Grand Prix", type:"boss", icon:"🌙"},
+  {name:"Data Drive", type:"math", icon:"📊"},
+  {name:"Main Idea Mile", type:"reading", icon:"💡"},
+  {name:"Revision Ridge", type:"editing", icon:"🔧"},
+  {name:"Championship Trials", type:"mixed", icon:"🎯"},
+  {name:"Race to Stuy — The Final", type:"boss", icon:"🏁"}
+];
+var TYPE_LABEL = {math:"Math", reading:"Reading", editing:"Revising & Editing", mixed:"Mixed", boss:"BOSS RACE"};
+
+var PASSAGES = [
+ {title:"The Night the Lights Stayed On",
+  text:"When the storm knocked out power across the neighborhood, Maya's block went dark — except for one window. Old Mr. Chen had rigged a bicycle to a generator, and he pedaled slowly in his kitchen, keeping a single lamp glowing. Neighbors knocked, one by one, and he invited them in to charge their phones and warm up soup. Maya pedaled the last shift before midnight. Her legs ached, but when Mrs. Alvarez said, “You kept us all connected tonight,” Maya decided the ache was worth it.",
+  qs:[
+   {q:"Why did neighbors keep knocking on Mr. Chen's door?", c:["To borrow his bicycle","To charge phones and warm up by his working lamp","To ask him to fix the storm damage","To invite him to dinner"], a:1, skill:"Reading — Details", ex:"The passage says neighbors came “to charge their phones and warm up soup” by the lamp his generator kept glowing."},
+   {q:"What does Maya's decision at the end show about her?", c:["She regrets helping","She values helping others even when it's hard","She wants to buy a generator","She is afraid of the dark"], a:1, skill:"Reading — Character", ex:"Her legs ached, but she “decided the ache was worth it” — she thinks helping was worth the effort."},
+   {q:"Which sentence best states the main idea?", c:["Bicycles can power lamps","Storms are dangerous","One person's effort can bring a whole community together","Soup tastes better during storms"], a:2, skill:"Reading — Main Idea", ex:"Everything in the passage — the lamp, the neighbors, Maya's shift — points to one person bringing people together."}
+  ]},
+ {title:"The Seed Library",
+  text:"The seed library at Jefferson Middle School started with twelve envelopes in a shoebox. Anyone could “borrow” seeds in spring, plant them, and return new seeds in the fall. By the second year, the shoebox had become a cabinet, and the cabinet had become a Saturday club. When a drought killed most of the tomato plants, club members didn't quit. They studied which plants had survived, saved those seeds, and planted smarter the next spring. The library's motto, painted over the cabinet, read: “A seed is a promise you keep twice.”",
+  qs:[
+   {q:"How did the seed library change over time?", c:["It moved to a high school","It grew from a shoebox of seeds into a club with a cabinet","It stopped lending seeds","It only grew tomatoes"], a:1, skill:"Reading — Details", ex:"It “started with twelve envelopes in a shoebox” and grew into a cabinet and a Saturday club."},
+   {q:"What did club members do after the drought?", c:["They closed the library","They bought seeds from a store","They saved seeds from the plants that survived and planted smarter","They blamed the weather and quit"], a:2, skill:"Reading — Details", ex:"They “studied which plants had survived, saved those seeds, and planted smarter the next spring.”"},
+   {q:"What does the motto “A seed is a promise you keep twice” most likely mean?", c:["Seeds are expensive","You promise to plant the seed and later to return new seeds","Libraries have strict rules","Promises should be painted on walls"], a:1, skill:"Reading — Inference", ex:"Borrowers plant seeds in spring and return new seeds in fall — the promise is kept at planting and at returning."}
+  ]},
+ {title:"Marathon at Dawn",
+  text:"Coach Ruiz made the team practice at 5:30 in the morning, when the track was empty and the air was cold enough to show their breath. “Champions are made when nobody is watching,” she said. Dario hated the early alarms — until the morning he noticed his mile time had dropped by forty seconds. He hadn't felt himself getting faster. The improvement had arrived quietly, one cold morning at a time, like interest in a savings account.",
+  qs:[
+   {q:"Why did Coach Ruiz schedule practice so early?", c:["The track was cheaper then","She believed hard work done in private builds champions","The team liked cold weather","Races are held at dawn"], a:1, skill:"Reading — Inference", ex:"Her quote — “Champions are made when nobody is watching” — explains the early, empty-track practices."},
+   {q:"The author compares Dario's improvement to “interest in a savings account” mainly to show that it —", c:["cost a lot of money","grew slowly and steadily over time","was a surprise gift","only happened once"], a:1, skill:"Reading — Figurative Language", ex:"Interest grows little by little; Dario's speed grew “one cold morning at a time.”"},
+   {q:"Which detail supports the idea that Dario changed his mind about early practice?", c:["He set two alarms","His mile time had dropped by forty seconds","The air was cold","Coach Ruiz owned a whistle"], a:1, skill:"Reading — Evidence", ex:"Seeing his time drop by forty seconds is what turned his hatred of early alarms around."}
+  ]},
+ {title:"The Cartographer of Rooftops",
+  text:"From the roof of her building, Lena could see forty-one other rooftops, and she had drawn every one of them. Her map showed water towers like chess pieces, gardens hidden between chimneys, and one roof where someone had painted a giant sunflower visible only from above. People called the map a hobby until the summer the delivery drones arrived. Suddenly everyone wanted to know which roofs were flat, which were cluttered, and which had gardens that needed protecting. Lena's hobby had become the most useful map in the neighborhood.",
+  qs:[
+   {q:"What made Lena's map suddenly valuable?", c:["A contest was announced","Delivery drones arrived and people needed to know the rooftops","She sold it to a company","The sunflower roof became famous"], a:1, skill:"Reading — Cause & Effect", ex:"“People called the map a hobby until the summer the delivery drones arrived” — then everyone needed rooftop details."},
+   {q:"The phrase “water towers like chess pieces” is an example of —", c:["a rhyme","a comparison using “like”","a spelling rule","an exaggeration with numbers"], a:1, skill:"Reading — Figurative Language", ex:"It compares water towers to chess pieces using the word “like” — a simile."},
+   {q:"Which word best describes Lena?", c:["Careless","Observant","Impatient","Forgetful"], a:1, skill:"Reading — Character", ex:"She noticed and drew forty-one rooftops in detail — gardens, towers, a hidden sunflower. That's careful observation."}
+  ]},
+ {title:"Two Wheels, One Rule",
+  text:"The bike shop on Grand Street had one rule, painted in yellow over the workbench: “Fix it like it's yours.” Sam, the newest mechanic, thought the rule slowed him down. Then a kid named Priya brought in a wobbly bike the day before her first race. Sam stayed late, trued the wheel, and checked every bolt twice. Priya won her age group. On Monday she returned with a drawing of the bike taped to a thank-you note. Sam taped it above the bench, right under the rule.",
+  qs:[
+   {q:"How does Sam's attitude toward the rule change?", c:["He ignores it more","He comes to understand and value it","He asks to repaint it","He quits the shop"], a:1, skill:"Reading — Character", ex:"He first thought the rule “slowed him down,” but after helping Priya he tapes her note right under the rule — he's proud of it now."},
+   {q:"Why did Sam stay late?", c:["The shop was busy","Priya's race was the next day and her bike needed real care","He wanted overtime pay","His own bike was broken"], a:1, skill:"Reading — Details", ex:"Priya's first race was the next day, so Sam “stayed late, trued the wheel, and checked every bolt twice.”"},
+   {q:"The rule “Fix it like it's yours” most likely means —", c:["Keep every bike you fix","Take the same care you'd take with your own bike","Work as fast as possible","Only fix your own bike"], a:1, skill:"Reading — Inference", ex:"It means treating a customer's bike with the care you'd give your own — exactly what Sam does for Priya."}
+  ]},
+ {title:"The Quietest Room in School",
+  text:"Room 12 was the quietest room in school, and not by accident. Ms. Okafor had covered its walls with cork, its floor with a thick rug, and its windows with curtains the color of deep water. Students came to Room 12 to read, to think, and sometimes just to breathe. Test scores in her classes rose, but Ms. Okafor cared more about something she couldn't graph: the number of students who chose a book on Friday and finished it by Monday.",
+  qs:[
+   {q:"What did Ms. Okafor do to make Room 12 quiet?", c:["She banned talking forever","She used cork walls, a thick rug, and heavy curtains to soften sound","She moved the room to the basement","She gave everyone headphones"], a:1, skill:"Reading — Details", ex:"Cork, a thick rug, and curtains all absorb sound — the room was quiet “not by accident.”"},
+   {q:"What mattered most to Ms. Okafor?", c:["Test scores","Students choosing books and finishing them","A tidy classroom","Being the quietest teacher"], a:1, skill:"Reading — Main Idea", ex:"Scores rose, “but Ms. Okafor cared more” about students who chose a book Friday and finished it Monday."},
+   {q:"Why does the author say the room was quiet “not by accident”?", c:["It was far from the gym","Its quietness was designed on purpose","Students were always absent","The school was small"], a:1, skill:"Reading — Inference", ex:"Every detail — cork, rug, curtains — was chosen deliberately to make the room quiet."}
+  ]}
+];
+
+var EDITING = [
+ {q:"Which sentence is written correctly?", c:["Me and Jay goes to the park on saturdays.","Jay and I go to the park on Saturdays.","Jay and me go to the park on saturdays.","I and Jay goes to the Park on Saturdays."], a:1, skill:"Editing — Capitalization & Agreement", ex:"“Jay and I” is the correct subject form, “go” matches the plural subject, and Saturday and the sentence start are capitalized."},
+ {q:"Choose the correct way to fix this sentence: “Running down the street, the bag fell out of her hands.”", c:["Running down the street, she dropped the bag from her hands.","Running down the street, the hands dropped the bag.","The bag, running down the street, fell out of her hands.","No change needed."], a:0, skill:"Editing — Sentence Structure", ex:"The opener “Running down the street” must describe the person, not the bag. “She dropped the bag” fixes the dangling modifier."},
+ {q:"Which sentence uses the correct verb tense throughout?", c:["Yesterday, we walk to the store and bought milk.","Yesterday, we walked to the store and bought milk.","Yesterday, we walks to the store and buy milk.","Yesterday, we walking to the store and buys milk."], a:1, skill:"Editing — Verb Tense", ex:"“Yesterday” needs past tense: walked, bought."},
+ {q:"Which sentence is punctuated correctly?", c:["“Watch out” shouted the coach!","“Watch out!” shouted the coach.","Watch out! “shouted the coach.”","“Watch out, shouted the coach!”"], a:1, skill:"Editing — Punctuation", ex:"The exclamation belongs inside the quotation marks, followed by a period after “coach.”"},
+ {q:"Choose the sentence with NO spelling errors.", c:["The goverment anounced a new libary schedule.","The government announced a new library schedule.","The govvernment announced a new libary schedule.","The government anounced a new library schedual."], a:1, skill:"Editing — Spelling", ex:"Government, announced, library, schedule — all spelled correctly in the second choice."},
+ {q:"Which revision best combines these sentences? “The rain stopped. The sun came out. We went outside.”", c:["The rain stopped, the sun came out, we went outside.","After the rain stopped and the sun came out, we went outside.","The rain stopped. And sun. Outside we went.","We went outside the rain stopped sun came out."], a:1, skill:"Editing — Combining Sentences", ex:"“After…” joins all three ideas into one smooth sentence without a run-on."},
+ {q:"Which sentence uses commas correctly?", c:["We bought apples oranges, and bananas.","We bought apples, oranges, and bananas.","We bought, apples oranges and, bananas.","We bought apples oranges and bananas,"], a:1, skill:"Editing — Commas", ex:"Items in a list are separated by commas: apples, oranges, and bananas."},
+ {q:"Choose the correct pronoun: “Neither of the racers forgot ___ helmet.”", c:["their","his or her","them","they"], a:1, skill:"Editing — Pronouns", ex:"“Neither” is singular, so the formal correct choice is “his or her.”"},
+ {q:"Which sentence is a complete sentence?", c:["Because the track was wet after the rain.","The race starting at noon tomorrow.","The race starts at noon tomorrow.","While everyone waited quietly."], a:2, skill:"Editing — Sentence Structure", ex:"Only “The race starts at noon tomorrow” has a subject and a complete verb. The others are fragments."},
+ {q:"Which revision fixes the run-on? “The car sped up it rounded the corner.”", c:["The car sped up, it rounded the corner.","The car sped up as it rounded the corner.","The car sped up it rounded, the corner.","The car sped up; rounded the corner it."], a:1, skill:"Editing — Sentence Structure", ex:"“As” turns the second idea into a dependent clause — no more run-on."},
+ {q:"Choose the correct word: “The trophy had ___ shine in the sunlight.”", c:["it's","its","its'","it is"], a:1, skill:"Editing — Apostrophes", ex:"“Its” shows possession. “It's” means “it is.”"},
+ {q:"Which sentence capitalizes correctly?", c:["We visited the empire state building in july.","We visited the Empire State Building in July.","We visited the Empire state Building in july.","we visited the Empire State Building in July."], a:1, skill:"Editing — Capitalization", ex:"Names of specific buildings and months are capitalized; the sentence starts with a capital too."},
+ {q:"Which sentence uses the correct homophone?", c:["Their going to win the race.","They're going to win the race.","There going to win the race.","Theyre going to win the race."], a:1, skill:"Editing — Word Choice", ex:"“They're” = “they are,” which is what the sentence needs."},
+ {q:"Which revision is clearest? “The teacher told the student that he had won.” (Both could have won.)", c:["The teacher told the student, “You have won!”","The teacher told the student that he had won it.","He told him that he had won.","The teacher he told the student won."], a:0, skill:"Editing — Clarity", ex:"Direct quotation removes the confusion about who “he” is."},
+ {q:"Choose the correct verb: “The pack of racers ___ approaching the finish.”", c:["are","is","were be","be"], a:1, skill:"Editing — Subject–Verb Agreement", ex:"The subject is “pack” (singular), so the verb is “is.”"},
+ {q:"Which sentence uses an apostrophe correctly?", c:["The racers helmets were red.","The racer's helmet was red.","The racers' helmet was red's.","The racer helmet's was red."], a:1, skill:"Editing — Apostrophes", ex:"One racer owns one helmet: racer's."},
+ {q:"Which transition best connects the ideas? “The team practiced daily. ___, they won the championship.”", c:["However","Meanwhile","As a result","For example"], a:2, skill:"Editing — Transitions", ex:"Winning was the result of daily practice — “As a result” shows cause and effect."},
+ {q:"Which sentence has correct parallel structure?", c:["She likes running, to swim, and bike riding.","She likes running, swimming, and biking.","She likes to run, swimming, and bikes.","She likes run, swim, and biking."], a:1, skill:"Editing — Parallel Structure", ex:"Running, swimming, biking — all three use the same -ing form."},
+ {q:"Choose the best revision: “The book that I borrowed from the library which was about space travel was exciting.”", c:["The space-travel book I borrowed from the library was exciting.","The book which I borrowed, from the library, about space travel exciting.","The book I borrowed from the library, which was about space travel, was exciting and it.","No change needed."], a:0, skill:"Editing — Clarity", ex:"Moving “space-travel” in front of “book” makes the sentence shorter and clearer."},
+ {q:"Which sentence is punctuated correctly?", c:["My brother, who is eleven, loves racing games.","My brother who is eleven loves, racing games.","My brother, who is eleven loves racing, games.","My brother who, is eleven, loves racing games."], a:0, skill:"Editing — Commas", ex:"The extra information “who is eleven” is set off by a pair of commas."},
+ {q:"Which word is the BEST replacement for “said” here? “___ the coach, ‘Line up by the gate.’”", c:["ordered","mumbled","whispered","wondered"], a:0, skill:"Editing — Word Choice", ex:"A coach giving an instruction to a team is “ordering” — the most precise choice."},
+ {q:"Choose the correct sentence.", c:["Each of the cars have a number.","Each of the cars has a number.","Each of the cars having a number.","Each of the cars be has a number."], a:1, skill:"Editing — Subject–Verb Agreement", ex:"“Each” is singular, so it takes “has.”"},
+ {q:"Which revision fixes the fragment? “After the final lap ended.”", c:["After the final lap ended, the crowd cheered.","After the final lap. Ended.","The final lap ended after.","Ended after the final lap."], a:0, skill:"Editing — Sentence Structure", ex:"Adding the main clause “the crowd cheered” completes the thought."},
+ {q:"Which sentence uses quotation marks correctly?", c:["Maria asked, “Can we race again tomorrow”?","Maria asked, “Can we race again tomorrow?”","Maria asked “Can we race again tomorrow?”","“Maria asked, Can we race again tomorrow?”"], a:1, skill:"Editing — Punctuation", ex:"The question mark goes inside the closing quotation mark because the quoted words are the question."}
+];
+
+var SHOP = [
+ {id:"paint", icon:"🎨", name:"Victory Red Paint", price:90, kind:"gear"},
+ {id:"helmet", icon:"⛑️", name:"Pro Helmet", price:110, kind:"gear"},
+ {id:"shield", icon:"🛡️", name:"Streak Shield", price:150, kind:"gear"},
+ {id:"tires", icon:"🛞", name:"Turbo Tires", price:180, kind:"gear"},
+ {id:"wing", icon:"🪽", name:"Carbon Wing", price:260, kind:"gear"},
+ {id:"crown", icon:"👑", name:"Champion Crown", price:500, kind:"gear"},
+ {id:"flag", icon:"🚩", name:"Stuy Pennant", price:320, kind:"gear"}
+];
+
+/* ============================== STATE ============================== */
+function blankProgress(){
+  return {
+    xp:0, coins:40, streak:1, stars:{}, done:{}, missed:[], sprintBest:0,
+    gear:[],
+    skills:{}, questsClaimed:{}, quests:{answered:0, stars:0, sprints:0},
+    placementDone:false, pace:"steady", lastPlayed:null
+  };
+}
+var profiles = [];
+function makeProfile(name, pass, age, grade, theme, recovery, avatarCar){
+  return {name:name, pass:pass, age:age, grade:grade, theme:theme, recovery:recovery,
+          avatarCar: avatarCar || {variant:"v1", body:"#e63329", accent:"#20232a", rim:"#d7dae0"},
+          prog:blankProgress()};
+}
+
+var session = {user:null, signupTheme:"racing", loginTarget:null, pendingProfile:null,
+               signupCar:{variant:"v1", body:"#e63329", accent:"#20232a", rim:"#d7dae0"}};
+function P(){ return session.user ? session.user.prog : null; }
+function saveNote(){ /* progress lives with each profile for this visit */ }
+function genCode(){
+  var words=["RACE","TURBO","LAP","ZOOM","PISTA","APEX"];
+  return words[Math.floor(Math.random()*words.length)] + "-" + (1000+Math.floor(Math.random()*9000));
+}
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a; }
+function msg(el, html, ok){
+  el.innerHTML = html ? '<div class="'+(ok?'ok':'err')+'">'+html+'</div>' : "";
+}
+
+/* ============================== F1 AVATAR CARS ==============================
+   Detailed, realistic, real-life-style Formula 1 cars — open wheels on
+   slicks, front & rear wings, halo, driver helmet, airbox, sidepods,
+   floor and diffuser. Unbranded: no team names, sponsors or trademarks.
+   Each variant recolors live: body gradient from the body color, wings
+   and details in the accent color, wheel rims in the rim color. */
+var CARBON = "#20232a";
+function shade(hex, pct){
+  var n = String(hex).replace("#","");
+  if(n.length === 3) n = n.split("").map(function(ch){ return ch+ch; }).join("");
+  var num = parseInt(n, 16);
+  if(isNaN(num)) num = 0xe63329;
+  var r = (num >> 16) & 255, g = (num >> 8) & 255, b = num & 255;
+  var t = pct < 0 ? 0 : 255, p = Math.abs(pct)/100;
+  r = Math.round((t-r)*p + r); g = Math.round((t-g)*p + g); b = Math.round((t-b)*p + b);
+  return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
+function wheelSVG(r, c){
+  var rimR = Math.round(r*0.5);
+  return '<circle r="'+r+'" fill="#101216"/>' +
+    '<circle r="'+(r-1)+'" fill="none" stroke="#2c2f36" stroke-width="3"/>' +
+    '<circle r="'+rimR+'" fill="#3a3e46"/>' +
+    '<circle r="'+rimR+'" fill="none" stroke="'+c.rim+'" stroke-width="4"/>' +
+    '<path d="M0 '+(-rimR+3)+' V'+(rimR-3)+' M'+(-rimR+3)+' 0 H'+(rimR-3)+' M'+(-rimR+6)+' '+(-rimR+6)+' L'+(rimR-6)+' '+(rimR-6)+' M'+(rimR-6)+' '+(-rimR+6)+' L'+(-rimR+6)+' '+(rimR-6)+'" stroke="#14161a" stroke-width="4"/>' +
+    '<circle r="'+Math.max(4, Math.round(r*0.13))+'" fill="#14161a"/>' +
+    '<path d="M'+Math.round(-r*0.72)+' '+Math.round(-r*0.62)+' A'+r+' '+r+' 0 0 1 '+Math.round(-r*0.08)+' '+Math.round(-r*0.96)+'" fill="none" stroke="#f2f3f6" stroke-width="4" opacity=".5"/>' +
+    '<rect x="-3" y="'+(-r)+'" width="6" height="9" rx="2" fill="'+c.accent+'"/>';
+}
+function helmetSVG(cx, cy, c){
+  return '<circle cx="'+cx+'" cy="'+cy+'" r="15" fill="#f4f6f8"/>' +
+    '<path d="M'+(cx-12)+' '+(cy-4)+' a15 15 0 0 1 24 4 l-24 3 Z" fill="#141a21"/>' +
+    '<rect x="'+(cx-14)+'" y="'+(cy-8)+'" width="7" height="16" rx="3" fill="'+c.accent+'"/>';
+}
+var CAR_VARIANTS = [
+  {id:"v1", name:"Velocity One", body:"#e63329", accent:"#20232a", rim:"#d7dae0",
+   draw:function(gf, c){
+    return '<ellipse cx="320" cy="204" rx="290" ry="12" fill="#000" opacity=".18"/>' +
+    '<path d="M52 40 L84 120" stroke="'+CARBON+'" stroke-width="13" stroke-linecap="round"/>' +
+    '<rect x="12" y="26" width="76" height="16" rx="7" fill="'+c.accent+'"/>' +
+    '<rect x="18" y="102" width="62" height="10" rx="5" fill="'+c.accent+'"/>' +
+    '<path d="M84 118 L250 84 L268 108 L126 138 Z" fill="'+gf+'"/>' +
+    '<path d="M104 112 L238 82 L244 94 L126 122 Z" fill="'+c.accent+'" opacity=".85"/>' +
+    '<path d="M252 62 q26 -14 44 2 l-4 20 -38 2 Z" fill="'+CARBON+'"/>' +
+    '<ellipse cx="276" cy="70" rx="13" ry="7" fill="#0c0e11"/>' +
+    '<path d="M96 150 C150 128 210 122 268 118 L300 96 C330 88 356 96 372 116 L430 128 C500 138 552 146 596 152 L600 168 C470 182 240 184 108 172 Z" fill="'+gf+'"/>' +
+    '<path d="M150 148 C230 134 330 130 420 140 L418 152 C320 146 230 150 160 160 Z" fill="#000" opacity=".3"/>' +
+    '<path d="M292 96 C306 76 344 74 360 94 L352 104 C338 92 314 92 300 104 Z" fill="'+CARBON+'"/>' +
+    '<path d="M306 100 C318 84 342 84 352 100" fill="none" stroke="'+CARBON+'" stroke-width="7" stroke-linecap="round"/>' +
+    helmetSVG(330, 94, c) +
+    '<path d="M368 116 L560 148 L598 152 L596 162 L430 150 C400 140 380 128 368 116 Z" fill="'+gf+'"/>' +
+    '<rect x="540" y="140" width="34" height="7" rx="3" fill="'+c.accent+'"/>' +
+    '<path d="M96 172 L600 168 L606 182 L120 186 Z" fill="#17191e"/>' +
+    '<path d="M96 172 l-14 12 26 2 Z" fill="#17191e"/>' +
+    '<path d="M556 168 L632 162 L636 176 L566 184 Z" fill="'+c.accent+'"/>' +
+    '<rect x="618" y="140" width="10" height="34" rx="4" fill="'+c.accent+'"/>' +
+    '<g transform="translate(140 168)">'+wheelSVG(38, c)+'</g>' +
+    '<g transform="translate(512 170)">'+wheelSVG(36, c)+'</g>';
+   }},
+  {id:"v2", name:"Apex GP", body:"#1656c4", accent:"#f5a623", rim:"#20232a",
+   draw:function(gf, c){
+    return '<ellipse cx="320" cy="204" rx="290" ry="12" fill="#000" opacity=".18"/>' +
+    '<path d="M58 30 L88 118" stroke="'+CARBON+'" stroke-width="14" stroke-linecap="round"/>' +
+    '<rect x="10" y="12" width="88" height="20" rx="8" fill="'+c.accent+'"/>' +
+    '<rect x="16" y="98" width="66" height="11" rx="5" fill="'+c.accent+'"/>' +
+    '<rect x="8" y="12" width="12" height="86" rx="5" fill="'+CARBON+'"/>' +
+    '<path d="M88 120 L236 76 L252 96 L128 140 Z" fill="'+gf+'"/>' +
+    '<path d="M106 112 L226 74 L232 86 L128 122 Z" fill="'+c.accent+'" opacity=".85"/>' +
+    '<path d="M248 50 q30 -18 52 2 l-4 26 -44 3 Z" fill="'+CARBON+'"/>' +
+    '<ellipse cx="276" cy="58" rx="14" ry="8" fill="#0c0e11"/>' +
+    '<path d="M92 148 C150 122 215 116 270 112 L302 88 C335 79 362 90 378 112 L440 124 C510 134 560 142 600 148 L604 168 C480 184 230 186 104 170 Z" fill="'+gf+'"/>' +
+    '<path d="M140 150 C240 136 340 132 432 142 L430 156 C330 148 230 150 150 162 Z" fill="#000" opacity=".3"/>' +
+    '<path d="M294 90 C308 70 346 68 362 88 L354 99 C340 86 314 86 302 99 Z" fill="'+CARBON+'"/>' +
+    '<path d="M308 94 C320 79 344 79 354 94" fill="none" stroke="'+CARBON+'" stroke-width="7" stroke-linecap="round"/>' +
+    helmetSVG(332, 88, c) +
+    '<path d="M372 112 L468 126 L472 114 L560 138 L600 148 L598 160 L438 146 C404 134 384 124 372 112 Z" fill="'+gf+'"/>' +
+    '<rect x="465" y="112" width="8" height="17" fill="'+c.accent+'"/>' +
+    '<rect x="548" y="130" width="32" height="7" rx="3" fill="'+c.accent+'"/>' +
+    '<path d="M92 170 L604 166 L610 181 L118 186 Z" fill="#17191e"/>' +
+    '<path d="M92 170 l-14 12 26 2 Z" fill="#17191e"/>' +
+    '<path d="M546 166 L640 156 L644 176 L558 186 Z" fill="'+c.accent+'"/>' +
+    '<rect x="630" y="128" width="11" height="42" rx="4" fill="'+c.accent+'"/>' +
+    '<g transform="translate(138 166)">'+wheelSVG(39, c)+'</g>' +
+    '<g transform="translate(514 168)">'+wheelSVG(37, c)+'</g>';
+   }},
+  {id:"v3", name:"Falcon R3", body:"#00805a", accent:"#f4f6f8", rim:"#f5a623",
+   draw:function(gf, c){
+    return '<ellipse cx="320" cy="204" rx="290" ry="12" fill="#000" opacity=".18"/>' +
+    '<path d="M62 120 C70 84 80 58 96 38" fill="none" stroke="'+CARBON+'" stroke-width="11" stroke-linecap="round"/>' +
+    '<rect x="14" y="20" width="90" height="18" rx="8" fill="'+c.accent+'"/>' +
+    '<rect x="20" y="100" width="60" height="10" rx="5" fill="'+c.accent+'"/>' +
+    '<path d="M96 124 L226 90 L240 108 L140 140 Z" fill="'+gf+'"/>' +
+    '<path d="M112 116 L218 88 L224 98 L138 126 Z" fill="'+c.accent+'" opacity=".85"/>' +
+    '<path d="M248 46 q30 -20 54 -2 l-3 28 -48 3 Z" fill="'+CARBON+'"/>' +
+    '<ellipse cx="276" cy="54" rx="14" ry="8" fill="#0c0e11"/>' +
+    '<path d="M92 146 C160 118 240 110 300 106 L322 84 C350 75 373 87 386 108 L470 122 C530 130 572 138 598 144 L602 166 C460 184 220 186 100 168 Z" fill="'+gf+'"/>' +
+    '<path d="M150 144 C250 126 360 124 452 134 L450 149 C350 140 240 144 160 156 Z" fill="'+c.accent+'" opacity=".8"/>' +
+    '<path d="M296 84 C310 64 348 62 364 82 L356 93 C342 80 316 80 304 93 Z" fill="'+CARBON+'"/>' +
+    '<path d="M310 88 C322 73 346 73 356 88" fill="none" stroke="'+CARBON+'" stroke-width="7" stroke-linecap="round"/>' +
+    helmetSVG(334, 82, c) +
+    '<path d="M382 108 L520 130 L598 144 L596 158 L468 148 C428 138 400 124 382 108 Z" fill="'+gf+'"/>' +
+    '<rect x="556" y="134" width="32" height="8" rx="3" fill="'+c.accent+'"/>' +
+    '<path d="M92 168 L602 164 L608 180 L118 185 Z" fill="#17191e"/>' +
+    '<path d="M92 168 l-14 12 26 2 Z" fill="#17191e"/>' +
+    '<path d="M540 168 L628 158 L632 176 L552 184 Z" fill="'+c.accent+'"/>' +
+    '<rect x="614" y="134" width="10" height="36" rx="4" fill="'+c.accent+'"/>' +
+    '<g transform="translate(142 168)">'+wheelSVG(38, c)+'</g>' +
+    '<g transform="translate(508 170)">'+wheelSVG(35, c)+'</g>';
+   }},
+  {id:"v4", name:"Phantom X", body:"#26272c", accent:"#e63329", rim:"#e63329",
+   draw:function(gf, c){
+    return '<ellipse cx="320" cy="204" rx="290" ry="12" fill="#000" opacity=".18"/>' +
+    '<path d="M56 44 L86 120" stroke="'+CARBON+'" stroke-width="12" stroke-linecap="round"/>' +
+    '<rect x="18" y="30" width="70" height="15" rx="7" fill="'+c.accent+'"/>' +
+    '<rect x="22" y="104" width="56" height="9" rx="4" fill="'+c.accent+'"/>' +
+    '<path d="M92 122 C160 95 212 83 254 81 L260 96 C216 99 168 112 128 134 Z" fill="'+gf+'"/>' +
+    '<path d="M112 115 C166 93 210 85 242 83" fill="none" stroke="'+c.accent+'" stroke-width="5" stroke-linecap="round"/>' +
+    '<path d="M254 64 q25 -13 42 1 l-4 19 -36 2 Z" fill="'+CARBON+'"/>' +
+    '<ellipse cx="277" cy="70" rx="12" ry="6" fill="#0c0e11"/>' +
+    '<path d="M96 152 C160 132 230 124 286 118 L306 98 C332 89 357 98 372 116 L452 128 C512 136 562 144 598 150 L602 166 C470 181 240 183 108 172 Z" fill="'+gf+'"/>' +
+    '<path d="M160 150 C260 135 360 131 442 140 L440 151 C350 143 250 147 168 159 Z" fill="#000" opacity=".3"/>' +
+    '<path d="M292 98 C306 79 344 77 360 96 L352 106 C338 94 314 94 300 106 Z" fill="'+CARBON+'"/>' +
+    '<path d="M306 101 C318 86 342 86 352 101" fill="none" stroke="'+CARBON+'" stroke-width="7" stroke-linecap="round"/>' +
+    helmetSVG(330, 95, c) +
+    '<path d="M366 116 L600 150 L598 160 L430 148 C402 138 380 128 366 116 Z" fill="'+gf+'"/>' +
+    '<rect x="548" y="141" width="32" height="6" rx="3" fill="'+c.accent+'"/>' +
+    '<path d="M96 172 L602 167 L608 182 L120 186 Z" fill="#17191e"/>' +
+    '<path d="M96 172 l-14 12 26 2 Z" fill="#17191e"/>' +
+    '<path d="M554 168 L630 160 L634 176 L564 184 Z" fill="'+c.accent+'"/>' +
+    '<rect x="614" y="140" width="9" height="33" rx="4" fill="'+c.accent+'"/>' +
+    '<g transform="translate(140 169)">'+wheelSVG(37, c)+'</g>' +
+    '<g transform="translate(514 171)">'+wheelSVG(35, c)+'</g>';
+   }}
+];
+function carVariant(id){
+  var v = CAR_VARIANTS.filter(function(x){ return x.id === id; })[0];
+  return v || CAR_VARIANTS[0];
+}
+var carUID = 0;
+function carSVG(sel, style){
+  if(!sel) sel = {variant:"v1", body:"#e63329", accent:"#20232a", rim:"#d7dae0"};
+  var v = carVariant(sel.variant);
+  carUID++;
+  var gid = "cg" + carUID;
+  var gf = "url(#" + gid + ")";
+  return '<svg class="f1logo" viewBox="0 0 640 230" role="img" aria-label="'+v.name+' — Formula 1 car" style="'+(style || "width:100%;height:auto;display:block")+'">' +
+    '<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="'+shade(sel.body, 30)+'"/><stop offset=".55" stop-color="'+sel.body+'"/><stop offset="1" stop-color="'+shade(sel.body, -24)+'"/></linearGradient></defs>' +
+    v.draw(gf, sel) + '</svg>';
+}
+
+/* ============================== CAR PICKER ============================== */
+var BODY_SWATCHES = ["#e63329","#1656c4","#00805a","#f06414","#6c2bd9","#e5488c","#0e9594","#c9920e","#26272c","#eef0f3"];
+var ACCENT_SWATCHES = ["#20232a","#f4f6f8","#e63329","#1656c4","#f5a623","#00805a","#f06414","#6c2bd9","#e5488c","#c8ccd4"];
+var RIM_SWATCHES = ["#d7dae0","#20232a","#e63329","#f5a623","#1656c4","#f4f6f8","#f06414","#101216"];
+function colorRowHTML(label, key, swatches, sel){
+  var h = '<div class="color-row"><span class="color-label">'+label+'</span><div class="swatches">';
+  swatches.forEach(function(col){
+    h += '<button type="button" class="swatch'+(String(sel[key]).toLowerCase() === col ? ' sel' : '')+'" data-pk-sw="'+key+':'+col+'" style="background:'+col+'" aria-label="'+label+': '+col+'"></button>';
+  });
+  h += '<input type="color" class="color-input" data-pk-input="'+key+'" value="'+sel[key]+'" aria-label="Custom '+label.toLowerCase()+'" />';
+  h += '</div></div>';
+  return h;
+}
+function renderPicker(mountId, sel, onChange){
+  var mount = $(mountId); if(!mount) return;
+  var html = '<div class="car-preview">'+carSVG(sel)+'</div><div class="car-grid">';
+  CAR_VARIANTS.forEach(function(v){
+    html += '<button type="button" class="car-tile'+(v.id === sel.variant ? ' sel' : '')+'" data-pk-variant="'+v.id+'">' +
+      carSVG({variant:v.id, body:v.body, accent:v.accent, rim:v.rim}) + '<b>'+v.name+'</b></button>';
+  });
+  html += '</div>';
+  html += colorRowHTML("Body color", "body", BODY_SWATCHES, sel);
+  html += colorRowHTML("Wings &amp; accents", "accent", ACCENT_SWATCHES, sel);
+  html += colorRowHTML("Wheel rims", "rim", RIM_SWATCHES, sel);
+  mount.innerHTML = html;
+  Array.prototype.forEach.call(mount.querySelectorAll("[data-pk-variant]"), function(b){
+    b.addEventListener("click", function(){
+      var v = carVariant(b.getAttribute("data-pk-variant"));
+      sel.variant = v.id; sel.body = v.body; sel.accent = v.accent; sel.rim = v.rim;
+      renderPicker(mountId, sel, onChange); if(onChange) onChange(sel);
+    });
+  });
+  Array.prototype.forEach.call(mount.querySelectorAll("[data-pk-sw]"), function(b){
+    b.addEventListener("click", function(){
+      var parts = b.getAttribute("data-pk-sw").split(":");
+      sel[parts[0]] = parts[1];
+      renderPicker(mountId, sel, onChange); if(onChange) onChange(sel);
+    });
+  });
+  Array.prototype.forEach.call(mount.querySelectorAll("[data-pk-input]"), function(inp){
+    inp.addEventListener("input", function(){
+      sel[inp.getAttribute("data-pk-input")] = inp.value;
+      var pv = mount.querySelector(".car-preview");
+      if(pv) pv.innerHTML = carSVG(sel);
+    });
+    inp.addEventListener("change", function(){
+      renderPicker(mountId, sel, onChange); if(onChange) onChange(sel);
+    });
+  });
+}
+</script>
+
+<script>
+"use strict";
+/* ============================== MATH GENERATOR ============================== */
+function ri(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function mkChoices(ans, spread){
+  var set = [ans];
+  var tries = 0;
+  while(set.length < 4 && tries < 60){
+    tries++;
+    var d = ans + pick([-spread,-spread/2,-2,-1,1,2,spread/2,spread,10,-10]);
+    d = Math.round(d*100)/100;
+    if(set.indexOf(d) === -1 && d !== ans) set.push(d);
+  }
+  while(set.length < 4) set.push(ans + set.length*3 + 1);
+  return shuffle(set).map(function(v){ return String(v); });
+}
+function fmt(n){ return (Math.round(n*100)/100).toString(); }
+
+function mathQuestion(diff){
+  var t = ri(1, diff >= 3 ? 14 : 11);
+  var a,b,c,q,ans,skill,ex;
+  switch(t){
+    case 1: a=ri(12,98); b=ri(12,98); ans=a*b; q="What is "+a+" × "+b+"?"; skill="Math — Multiplication";
+      ex=a+" × "+b+" = "+ans+". Break it up: "+a+" × "+Math.floor(b/10)*10+" plus "+a+" × "+(b%10)+"."; return {q:q,c:mkChoices(ans, a*2),a:0,skill:skill,ex:ex,ansVal:ans};
+    case 2: b=ri(3,12); ans=ri(11,60); a=b*ans; q="What is "+a+" ÷ "+b+"?"; skill="Math — Division";
+      ex=b+" × "+ans+" = "+a+", so "+a+" ÷ "+b+" = "+ans+"."; return {q:q,c:mkChoices(ans,b),a:0,skill:skill,ex:ex,ansVal:ans};
+    case 3: c=ri(2,9); var per=ri(3,15); b=c*per; q="A racer completes "+b+" laps in "+c+" equal sessions. How many laps per session?"; skill="Math — Division Word Problem";
+      ex=b+" ÷ "+c+" = "+per+" laps each session."; return {q:q,c:mkChoices(per,4),a:0,skill:skill,ex:ex,ansVal:per};
+    case 4: a=ri(2,12); b=ri(2,12); var den=ri(3,12); ans=a+b; q="What is "+a+"/"+den+" + "+b+"/"+den+"? Give the numerator of the answer (the denominator stays "+den+")."; skill="Math — Fractions";
+      ex="Same denominator: add the tops. "+a+" + "+b+" = "+ans+", so the answer is "+ans+"/"+den+"."; return {q:q,c:mkChoices(ans,3),a:0,skill:skill,ex:ex,ansVal:ans};
+    case 5: a=pick([10,20,25,40,50,60,75,80]); b=ri(2,20)*20; ans=b*a/100; q="What is "+a+"% of "+b+"?"; skill="Math — Percents";
+      ex=a+"% = "+(a/100)+". "+(a/100)+" × "+b+" = "+ans+"."; return {q:q,c:mkChoices(ans,10),a:0,skill:skill,ex:ex,ansVal:ans};
+    case 6: a=ri(2,15); b=ri(3,20); ans=a+b; var x=ans; q="Solve for x: x − "+a+" = "+b; skill="Math — Algebra";
+      ex="Add "+a+" to both sides: x = "+b+" + "+a+" = "+x+"."; return {q:q,c:mkChoices(x,4),a:0,skill:skill,ex:ex,ansVal:x};
+    case 7: a=ri(2,9); b=ri(2,30); ans=a*b; q="Solve for x: x ÷ "+a+" = "+b; skill="Math — Algebra";
+      ex="Multiply both sides by "+a+": x = "+b+" × "+a+" = "+ans+"."; return {q:q,c:mkChoices(ans,a*3),a:0,skill:skill,ex:ex,ansVal:ans};
+    case 8: a=ri(4,20); b=ri(4,20); ans=2*(a+b); q="A rectangular track sign is "+a+" ft long and "+b+" ft wide. What is its perimeter?"; skill="Math — Geometry";
+      ex="Perimeter = 2 × (length + width) = 2 × ("+a+" + "+b+") = "+ans+" ft."; return {q:q,c:mkChoices(ans,8),a:0,skill:skill,ex:ex,ansVal:ans};
+    case 9: a=ri(3,15); b=ri(3,15); ans=a*b; q="What is the area of a rectangle that is "+a+" cm by "+b+" cm? (in square cm)"; skill="Math — Geometry";
+      ex="Area = length × width = "+a+" × "+b+" = "+ans+" square cm."; return {q:q,c:mkChoices(ans,10),a:0,skill:skill,ex:ex,ansVal:ans};
+    case 10: a=ri(2,9); b=ri(10,90); ans=a*b; q="A pit crew changes "+b+" tires per hour. At this rate, how many tires in "+a+" hours?"; skill="Math — Ratios & Rates";
+      ex="Multiply the rate by the time: "+b+" × "+a+" = "+ans+" tires."; return {q:q,c:mkChoices(ans,15),a:0,skill:skill,ex:ex,ansVal:ans};
+    case 11: a=ri(15,90); b=ri(15,90); ans=Math.round((a+b)/2*10)/10; q="Two lap times are "+a+" seconds and "+b+" seconds. What is their average (mean)?"; skill="Math — Data & Averages";
+      ex="Add and divide by 2: ("+a+" + "+b+") ÷ 2 = "+fmt(ans)+" seconds."; return {q:q,c:mkChoices(ans,6),a:0,skill:skill,ex:ex,ansVal:ans};
+    case 12: a=ri(3,12); b=ri(2,8); ans=a*b + ri(1,9); var extra=ans-a*b; q="A driver does "+a+" laps of "+b+" miles, then one extra stint of "+extra+" miles. Total miles?"; skill="Math — Multi-Step";
+      ex=a+" × "+b+" = "+(a*b)+", plus "+extra+" = "+ans+" miles."; return {q:q,c:mkChoices(ans,9),a:0,skill:skill,ex:ex,ansVal:ans};
+    case 13: b=pick([2,4,5,10]); ans=ri(3,15); a=ans*b; q="A prize of $"+a+" is split equally among "+b+" teammates. How many dollars does each get?"; skill="Math — Division Word Problem";
+      ex="$"+a+" ÷ "+b+" = $"+fmt(ans)+" each."; return {q:q,c:mkChoices(ans,5),a:0,skill:skill,ex:ex,ansVal:ans};
+    default: a=ri(4,16); ans=a*a; q="What is "+a+"² (that is, "+a+" × "+a+")?"; skill="Math — Exponents";
+      ex=a+" × "+a+" = "+ans+"."; return {q:q,c:mkChoices(ans,a),a:0,skill:skill,ex:ex,ansVal:ans};
+  }
+}
+function normMath(mq){
+  var idx = mq.c.indexOf(String(mq.ansVal));
+  if(idx < 0){ mq.c[0] = String(mq.ansVal); idx = 0; }
+  return {q:mq.q, passage:null, c:mq.c, a:idx, skill:mq.skill, ex:mq.ex, hint:"Coach hint: "+mq.ex};
+}
+function readingQuestion(){
+  var p = pick(PASSAGES); var item = pick(p.qs);
+  return {q:item.q, passage:"📖 "+p.title+"\n\n"+p.text, c:item.c.slice(), a:item.a, skill:item.skill, ex:item.ex, hint:"Coach hint: re-read the passage and hunt for the exact words that answer the question."};
+}
+function editingQuestion(){
+  var item = pick(EDITING);
+  return {q:item.q, passage:null, c:item.c.slice(), a:item.a, skill:item.skill, ex:item.ex, hint:"Coach hint: read each choice out loud slowly — the correct one usually sounds clean and complete."};
+}
+function buildSet(type, diff, count, pace){
+  var set = [];
+  for(var i=0;i<count;i++){
+    var kind = type;
+    if(type === "mixed" || type === "boss") kind = pick(["math","math","reading","editing"]);
+    if(kind === "math") set.push(normMath(mathQuestion(diff)));
+    else if(kind === "reading") set.push(readingQuestion());
+    else set.push(editingQuestion());
+  }
+  if(pace === "support"){
+    set.forEach(function(q){ q.showHint = true; });
+  }
+  return set;
+}
+
+/* ============================== QUIZ ENGINE ============================== */
+var quiz = null;
+var quizTimer = null;
+function startQuiz(opts){
+  quiz = {
+    title: opts.title, set: opts.set, idx: 0, correct: 0, seconds: 0,
+    mode: opts.mode, levelIdx: opts.levelIdx, answered: false,
+    onDone: opts.onDone, missedThis: []
+  };
+  showView("quiz");
+  $("quiz-title").textContent = opts.title;
+  $("quiz-timer").textContent = "⏱️ 0:00";
+  $("quiz-score").textContent = "✅ 0";
+  $("boss-racebar").classList.toggle("hidden", opts.mode !== "boss");
+  if(opts.mode === "boss" && session.user) $("car-you").innerHTML = carSVG(session.user.avatarCar, "width:56px;height:auto;display:block");
+  clearInterval(quizTimer);
+  quizTimer = setInterval(function(){
+    quiz.seconds++;
+    var m = Math.floor(quiz.seconds/60), s = quiz.seconds%60;
+    $("quiz-timer").textContent = "⏱️ " + m + ":" + (s<10?"0":"")+s;
+  }, 1000);
+  renderQuestion();
+}
+function renderQuestion(){
+  var q = quiz.set[quiz.idx];
+  quiz.answered = false;
+  $("qbar").style.width = Math.round(quiz.idx / quiz.set.length * 100) + "%";
+  $("quiz-score").textContent = "✅ " + quiz.correct;
+  if(quiz.mode === "boss"){
+    var total = quiz.set.length;
+    $("car-you").style.left = Math.min(92, quiz.correct/total*92) + "%";
+    $("car-rival").style.left = Math.min(92, quiz.idx/total*92) + "%";
+  }
+  var p = P();
+  var hintBtn = (p && p.pace === "turbo")
+    ? '<button class="btn ghost small" id="q-hint">💡 Hint (−2 coins)</button>'
+    : '<button class="btn ghost small" id="q-hint">💡 Coach hint</button>';
+  var html = "";
+  html += '<div class="qskill">'+esc(q.skill)+'</div>';
+  if(q.passage) html += '<div class="passage">'+esc(q.passage)+'</div>';
+  html += '<div class="qtext">'+esc(q.q)+'</div>';
+  if(q.showHint) html += '<div class="feedback bad" style="margin-top:10px">🛠️ <b>Worked-example mode:</b> '+esc(q.hint.replace("Coach hint: ",""))+'</div>';
+  html += '<div class="rowflex"><span class="mut" style="font-weight:700">Question '+(quiz.idx+1)+' of '+quiz.set.length+'</span>'+hintBtn+'</div>';
+  html += '<div id="hint-slot"></div>';
+  html += '<div class="choices">';
+  q.c.forEach(function(ch, i){
+    html += '<button class="choice" data-i="'+i+'">'+esc(ch)+'</button>';
+  });
+  html += '</div><div id="fb-slot"></div>';
+  $("qcard").innerHTML = html;
+  var hb = $("q-hint");
+  hb.addEventListener("click", function(){
+    var pr = P();
+    if(pr && pr.pace === "turbo"){
+      if(pr.coins >= 2){ pr.coins -= 2; renderStats(); }
+      else { $("hint-slot").innerHTML = '<div class="feedback bad">Not enough coins for a hint — you have got this!</div>'; return; }
+    }
+    $("hint-slot").innerHTML = '<div class="feedback bad">'+esc(q.hint)+'</div>';
+    hb.disabled = true;
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("#qcard .choice"), function(btn){
+    btn.addEventListener("click", function(){ answerQuestion(parseInt(btn.getAttribute("data-i"),10), btn); });
+  });
+}
+function answerQuestion(i, btn){
+  if(quiz.answered) return;
+  quiz.answered = true;
+  var q = quiz.set[quiz.idx];
+  var p = P();
+  var right = (i === q.a);
+  Array.prototype.forEach.call(document.querySelectorAll("#qcard .choice"), function(b, bi){
+    b.disabled = true;
+    if(bi === q.a) b.classList.add("right");
+    else if(b === btn && !right) b.classList.add("wrong");
+  });
+  if(p){
+    if(!p.skills[q.skill]) p.skills[q.skill] = {right:0, total:0};
+    p.skills[q.skill].total++;
+    p.quests.answered++;
+    if(right){ p.skills[q.skill].right++; }
+    else {
+      var key = q.q;
+      var exists = p.missed.some(function(m){ return m.q === key; });
+      if(!exists) p.missed.push(q);
+      quiz.missedThis.push(q);
+    }
+  }
+  if(right) quiz.correct++;
+  $("quiz-score").textContent = "✅ " + quiz.correct;
+  var last = quiz.idx === quiz.set.length - 1;
+  $("fb-slot").innerHTML =
+    '<div class="feedback '+(right?'good':'bad')+'">' +
+    (right ? '✅ <b>Correct!</b> ' : '🏁 <b>Not quite.</b> The right answer is highlighted in green. ') +
+    esc(q.ex) +
+    '<div class="mt"><button class="btn" id="q-next">'+(last ? "Finish 🏁" : "Next question →")+'</button></div></div>';
+  $("q-next").addEventListener("click", function(){
+    quiz.idx++;
+    if(quiz.idx >= quiz.set.length) finishQuiz();
+    else renderQuestion();
+  });
+}
+function finishQuiz(){
+  clearInterval(quizTimer);
+  $("qbar").style.width = "100%";
+  var p = P();
+  var total = quiz.set.length, correct = quiz.correct;
+  var pct = total ? correct/total : 0;
+  var stars = pct >= 0.95 ? 3 : pct >= 0.75 ? 2 : pct >= 0.5 ? 1 : 0;
+  var xpGain = correct * 10 + (quiz.mode === "boss" ? 40 : 0) + stars * 5;
+  var coinGain = correct * 4 + stars * 6 + (quiz.mode === "boss" ? 25 : 0);
+  var leveledMsg = "";
+  if(p){
+    p.xp += xpGain; p.coins += coinGain; p.lastPlayed = new Date().toDateString();
+    if(quiz.mode === "level" || quiz.mode === "boss"){
+      var li = quiz.levelIdx;
+      if(stars > 0){
+        var prev = p.stars[li] || 0;
+        if(stars > prev){ p.quests.stars += (stars - prev); }
+        p.stars[li] = Math.max(prev, stars);
+        p.done[li] = true;
+      }
+      tunePace(p, pct);
+    }
+    if(quiz.mode === "placement"){
+      msg($("app-msg"), "");
+      p.placementDone = true;
+      p.pace = pct >= 0.8 ? "turbo" : pct >= 0.45 ? "steady" : "support";
+      leveledMsg = p.pace === "turbo" ? "⚡ Pro difficulty unlocked — harder questions, hint shop open, bonus pace!"
+        : p.pace === "support" ? "🛠️ Coach mode on — hints, worked examples and untimed practice are all yours. You'll never be stuck."
+        : "🏎️ Standard difficulty set — a balanced mix, tuned as you race.";
+    }
+    if(quiz.mode === "revenge"){
+      var stillMissed = {};
+      quiz.missedThis.forEach(function(m){ stillMissed[m.q] = true; });
+      var inSet = {};
+      quiz.set.forEach(function(q){ inSet[q.q] = true; });
+      p.missed = p.missed.filter(function(m){ return !inSet[m.q] || stillMissed[m.q]; });
+    }
+    renderStats();
+  }
+  var title = quiz.mode === "placement" ? "Placement Lap complete!"
+    : quiz.mode === "boss" ? (stars > 0 ? "🏆 BOSS BEATEN!" : "Boss race finished")
+    : quiz.mode === "revenge" ? "🥊 Rematch complete!"
+    : quiz.mode === "practice" ? "🛠️ Practice done!"
+    : "Level complete!";
+  $("qcard").innerHTML =
+    '<div class="center">' +
+    '<div class="result-big">'+(stars===3?"⭐⭐⭐":stars===2?"⭐⭐":stars===1?"⭐":"🏁")+'</div>' +
+    '<h2 style="font-size:30px;margin:4px 0">'+title+'</h2>' +
+    '<p style="font-size:19px;font-weight:600">You got <b>'+correct+' / '+total+'</b> right.</p>' +
+    (leveledMsg ? '<p style="font-size:17px;font-weight:600">'+leveledMsg+'</p>' : '') +
+    '<p style="font-size:17px">Rewards: <b>+'+xpGain+' XP</b> · <b>+'+coinGain+' 🪙</b></p>' +
+    (quiz.missedThis.length ? '<p class="mut" style="font-weight:600">'+quiz.missedThis.length+' question(s) went to your Revenge Rematch list — beat them later for bonus pride.</p>' : '<p style="font-weight:700;color:var(--green)">Perfect defense — nothing added to your Rematch list!</p>') +
+    '<div class="rowflex" style="justify-content:center;margin-top:14px">' +
+    '<button class="btn" id="q-done-btn">Back to track map 🗺️</button>' +
+    (quiz.mode === "level" || quiz.mode === "boss" ? '<button class="btn ghost" id="q-retry-btn">Race it again</button>' : '') +
+    '</div></div>';
+  var mode = quiz.mode, li2 = quiz.levelIdx;
+  $("q-done-btn").addEventListener("click", function(){ showView("map"); renderAll(); window.scrollTo(0,0); });
+  var rb = $("q-retry-btn");
+  if(rb) rb.addEventListener("click", function(){ startLevel(li2); });
+}
+function tunePace(p, pct){
+  if(pct >= 0.9 && p.pace === "steady") p.pace = "turbo";
+  else if(pct >= 0.95 && p.pace === "support") p.pace = "steady";
+  else if(pct < 0.4 && p.pace === "turbo") p.pace = "steady";
+  else if(pct < 0.3 && p.pace === "steady") p.pace = "support";
+}
+function quitQuiz(){
+  clearInterval(quizTimer);
+  quiz = null;
+  showView("map"); renderAll();
+}
+</script>
+
+<script>
+"use strict";
+/* ============================== VIEWS ============================== */
+function showScreen(id){
+  ["screen-loading","screen-auth","screen-app"].forEach(function(s){
+    $(s).classList.toggle("hidden", s !== id);
+  });
+}
+function showView(v){
+  ["map","quiz","sprint","garage","ranks","grownups"].forEach(function(x){
+    $("view-"+x).classList.toggle("hidden", x !== v);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".navbtn"), function(b){
+    var bv = b.getAttribute("data-view");
+    b.classList.toggle("on", bv === v || (v === "quiz" && bv === "map") || (v === "sprint" && bv === "map"));
+  });
+  window.scrollTo(0,0);
+}
+function renderStats(){
+  var p = P(); if(!p) return;
+  $("st-xp").textContent = p.xp;
+  $("st-coins").textContent = p.coins;
+  $("st-streak").textContent = p.streak;
+  var th = THEMES[session.user.theme];
+  $("st-driver").innerHTML = '<span style="display:inline-block;width:58px;vertical-align:-6px;margin-right:2px">'+carSVG(session.user.avatarCar)+'</span>' + esc(session.user.name);
+  $("world-title").textContent = th.world;
+  $("world-sub").textContent = th.sub;
+  var av = session.user.avatarCar;
+  $("my-ride").innerHTML = carSVG(av) +
+    '<div style="margin-top:6px"><b>'+esc(carVariant(av.variant).name)+'</b> <span class="mut" style="font-size:15px">— your F1 car. Change the car or its colors in the Garage.</span></div>' +
+    (p.gear.length ? '<div class="mut" style="font-size:15px;margin-top:4px">Gear: ' + p.gear.map(function(g){ var it = SHOP.filter(function(s){return s.id===g;})[0]; return it ? it.icon + " " + esc(it.name) : ""; }).join(" · ") + '</div>' : '');
+}
+function unlocked(i){
+  var p = P(); if(!p) return false;
+  if(i === 0) return true;
+  return !!p.done[i-1];
+}
+function renderMap(){
+  var p = P(); if(!p) return;
+  var doneCount = Object.keys(p.done).length;
+  $("map-progress").textContent = doneCount + " of 20 levels complete";
+  var html = "";
+  TRACKS.forEach(function(tr, i){
+    var isDone = !!p.done[i];
+    var isOpen = unlocked(i);
+    var isNext = isOpen && !isDone;
+    var stars = p.stars[i] || 0;
+    var cls = "node" + (tr.type === "boss" ? " boss" : "") + (isDone ? " done" : isOpen ? " open" : "") + (isNext ? " next" : "");
+    html += '<div class="node-row'+(i%2 ? " flip" : "")+'">' +
+      '<button class="'+cls+'" data-level="'+i+'" '+(isOpen ? "" : "disabled")+' aria-label="Level '+(i+1)+': '+esc(tr.name)+'">' +
+      '<span>'+(isDone ? "✅" : isOpen ? tr.icon : "🔒")+'</span><small>LVL '+(i+1)+'</small></button>' +
+      '<div class="node-meta"><b>'+esc(tr.name)+'</b>' +
+      '<span>'+TYPE_LABEL[tr.type]+(tr.type === "boss" ? " · 8 questions" : " · 5 questions")+'</span>' +
+      (stars ? '<div class="stars">'+"⭐".repeat(stars)+'</div>' : '') +
+      '</div></div>';
+    if(i < TRACKS.length - 1) html += '<div class="node-row'+(i%2 ? " flip" : "")+'" style="padding:0"><div class="connector"></div></div>';
+  });
+  $("maplist").innerHTML = html;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-level]"), function(b){
+    b.addEventListener("click", function(){ startLevel(parseInt(b.getAttribute("data-level"),10)); });
+  });
+  $("revenge-sub").textContent = p.missed.length
+    ? p.missed.length + " question(s) owe you a rematch. Beat them and they leave the list."
+    : "No questions on your list right now. Miss one in a level and it lands here.";
+}
+function questList(){
+  return [
+    {icon:"🎯", label:"Answer 10 questions", key:"answered", goal:10, reward:20},
+    {icon:"⭐", label:"Earn 3 new stars", key:"stars", goal:3, reward:30},
+    {icon:"⏱️", label:"Finish 1 Lap Sprint", key:"sprints", goal:1, reward:25}
+  ];
+}
+function renderQuests(){
+  var p = P(); if(!p) return;
+  var html = "";
+  questList().forEach(function(q, qi){
+    var cur = Math.min(p.quests[q.key], q.goal);
+    var claimed = !!p.questsClaimed[qi];
+    var ready = cur >= q.goal && !claimed;
+    html += '<div class="quest"><span class="qic">'+q.icon+'</span><div style="flex:1">' +
+      '<b>'+q.label+'</b> <span class="mut" style="font-weight:700">'+cur+' / '+q.goal+'</span>' +
+      '<div class="qbar"><i style="width:'+Math.round(cur/q.goal*100)+'%"></i></div></div>' +
+      (claimed ? '<span class="chip">✔ Claimed</span>'
+        : ready ? '<button class="btn small" data-claim="'+qi+'">Claim +'+q.reward+' 🪙</button>'
+        : '<span class="chip">+'+q.reward+' 🪙</span>') +
+      '</div>';
+  });
+  $("quests").innerHTML = html;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-claim]"), function(b){
+    b.addEventListener("click", function(){
+      var qi = parseInt(b.getAttribute("data-claim"),10);
+      p.questsClaimed[qi] = true;
+      p.coins += questList()[qi].reward;
+      renderStats(); renderQuests();
+      msg($("app-msg"), "🎉 Quest reward claimed! Coins added to your garage fund.", true);
+    });
+  });
+}
+function renderShop(){
+  var p = P(); if(!p) return;
+  if(session.user && session.user.avatarCar){
+    renderPicker("garage-car-picker", session.user.avatarCar, function(){ renderStats(); renderRanks(); });
+  }
+  var html = "";
+  SHOP.forEach(function(it){
+    var owned = p.gear.indexOf(it.id) !== -1;
+    html += '<div class="shop-item'+(owned ? " owned" : "")+'"><div class="sic">'+it.icon+'</div><b>'+esc(it.name)+'</b>' +
+      (owned ? '<div style="font-weight:700" class="mut">Owned</div>'
+        : '<div class="price">'+it.price+' 🪙</div><button class="btn small mt" data-buy="'+it.id+'" '+(p.coins >= it.price ? "" : "disabled")+'>Buy</button>') +
+      '</div>';
+  });
+  $("shop-grid").innerHTML = html;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-buy]"), function(b){
+    b.addEventListener("click", function(){
+      var it = SHOP.filter(function(s){ return s.id === b.getAttribute("data-buy"); })[0];
+      if(!it || p.coins < it.price) return;
+      p.coins -= it.price;
+      p.gear.push(it.id);
+      renderStats(); renderShop();
+      msg($("app-msg"), "🎉 " + it.name + " is yours!", true);
+      window.scrollTo(0,0);
+    });
+  });
+}
+function renderRanks(){
+  var rows = profiles.map(function(pr){
+    var lvl = Object.keys(pr.prog.done).length + 1; if(lvl > 20) lvl = 20;
+    return {name:pr.name, theme:pr.theme, xp:pr.prog.xp, streak:pr.prog.streak, lvl:lvl, me: session.user === pr, avatarCar:pr.avatarCar};
+  }).sort(function(a,b){ return b.xp - a.xp; });
+  $("lb-body").innerHTML = rows.map(function(r, i){
+    return '<tr class="'+(r.me ? "me" : "")+'"><td>'+(i+1)+'</td><td><span class="lb-car">'+carSVG(r.avatarCar)+'</span>'+(i===0?"👑 ":"")+esc(r.name)+(r.me?" (you)":"")+'</td><td>'+THEMES[r.theme].icon+' '+esc(r.theme)+'</td><td>Level '+r.lvl+'</td><td>'+r.xp+'</td><td>'+r.streak+' days</td></tr>';
+  }).join("");
+}
+function renderGrownups(){
+  var html = "";
+  if(!profiles.length) html = '<p class="mut" style="font-weight:600">No racers have signed up yet. When a student creates their own profile, their progress, accuracy and weak spots will show up here.</p>';
+  profiles.forEach(function(pr){
+    var g = pr.prog;
+    var skills = Object.keys(g.skills);
+    var weak = skills.filter(function(s){ var v = g.skills[s]; return v.total >= 2 && v.right/v.total < 0.6; });
+    var paceLabel = !g.placementDone ? "Placement not taken yet"
+      : g.pace === "turbo" ? "Accelerated — harder sets, paid hints, skips ahead"
+      : g.pace === "support" ? "Supported — hints & worked examples shown, untimed practice, smaller steps, extra review via Rematch"
+      : "Standard — balanced sets, free hints";
+    html += '<div class="card" style="padding:16px;box-shadow:none">' +
+      '<h3 style="margin:0">'+THEMES[pr.theme].icon+' '+esc(pr.name)+' <span class="mut" style="font-size:15px">· age '+pr.age+' · grade '+pr.grade+'</span></h3>' +
+      '<p style="font-weight:600;margin:8px 0 2px">Levels done: <b>'+Object.keys(g.done).length+' / 20</b> · XP: <b>'+g.xp+'</b> · Best Lap Sprint: <b>'+g.sprintBest+'</b></p>' +
+      '<p style="font-weight:600;margin:2px 0">Pace (grown-ups only): <b>'+paceLabel+'</b></p>' +
+      (skills.length ? skills.map(function(s){
+          var v = g.skills[s]; var pct = Math.round(v.right/v.total*100);
+          return '<div style="margin-top:8px"><div class="rowflex" style="justify-content:space-between"><span style="font-weight:700;font-size:14px">'+esc(s)+'</span><span class="mut" style="font-weight:700;font-size:14px">'+v.right+'/'+v.total+' · '+pct+'%</span></div><div class="skillbar"><i style="width:'+pct+'%"></i></div></div>';
+        }).join("") : '<p class="mut" style="font-weight:600">No questions answered yet.</p>') +
+      '<p style="font-weight:600;margin:10px 0 0">Weak spots: '+(weak.length ? '<b>'+weak.map(esc).join(", ")+'</b> — these feed the Revenge Rematch list automatically.' : 'none flagged yet.')+'</p>' +
+      '</div>';
+  });
+  $("grow-grid").innerHTML = html;
+}
+function renderAll(){
+  renderStats(); renderMap(); renderQuests(); renderShop(); renderRanks(); renderGrownups();
+}
+
+/* ============================== GAME ENTRY POINTS ============================== */
+function levelDiff(i, p){
+  var base = i < 5 ? 1 : i < 10 ? 2 : i < 15 ? 2 : 3;
+  if(p && p.pace === "turbo") base = Math.min(3, base + 1);
+  if(p && p.pace === "support") base = Math.max(1, base - (i < 10 ? 1 : 0));
+  return base;
+}
+function startLevel(i){
+  var p = P(); if(!p) return;
+  var tr = TRACKS[i];
+  var isBoss = tr.type === "boss";
+  var set = buildSet(tr.type, levelDiff(i, p), isBoss ? 8 : 5, p.pace);
+  startQuiz({
+    title: "Lvl " + (i+1) + " · " + tr.name + (isBoss ? " — BOSS RACE" : ""),
+    set: set, mode: isBoss ? "boss" : "level", levelIdx: i
+  });
+}
+function startPlacement(profile){
+  session.user = profile;
+  showScreen("screen-app");
+  renderAll();
+  var set = buildSet("mixed", 2, 5, "steady");
+  startQuiz({title:"🏁 Placement Lap — show us your speed!", set:set, mode:"placement", levelIdx:-1});
+}
+
+/* ============================== SPRINT ============================== */
+var sprint = null;
+function startSprint(){
+  var p = P(); if(!p) return;
+  sprint = {left:60, score:0, q:normMath(mathQuestion(levelDiff(5,p))), timer:null, done:false};
+  showView("sprint");
+  $("sprint-score").textContent = "0";
+  $("sprint-clock").textContent = "60";
+  renderSprintQ();
+  sprint.timer = setInterval(function(){
+    sprint.left--;
+    $("sprint-clock").textContent = sprint.left;
+    if(sprint.left <= 0) endSprint();
+  }, 1000);
+}
+function renderSprintQ(){
+  var q = sprint.q;
+  var html = '<div class="qskill">'+esc(q.skill)+'</div><div class="qtext">'+esc(q.q)+'</div><div class="choices">';
+  q.c.forEach(function(ch, i){ html += '<button class="choice" data-si="'+i+'">'+esc(ch)+'</button>'; });
+  html += '</div>';
+  $("sprint-card").innerHTML = html;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-si]"), function(b){
+    b.addEventListener("click", function(){
+      if(sprint.done) return;
+      var i = parseInt(b.getAttribute("data-si"),10);
+      var pr = P();
+      if(!pr.skills[q.skill]) pr.skills[q.skill] = {right:0,total:0};
+      pr.skills[q.skill].total++; pr.quests.answered++;
+      if(i === q.a){ sprint.score++; pr.skills[q.skill].right++; $("sprint-score").textContent = sprint.score; }
+      else if(pr.missed.length < 60 && !pr.missed.some(function(m){return m.q===q.q;})) pr.missed.push(q);
+      sprint.q = normMath(mathQuestion(levelDiff(5, P())));
+      renderSprintQ();
+    });
+  });
+}
+function endSprint(){
+  if(!sprint || sprint.done) return;
+  sprint.done = true;
+  clearInterval(sprint.timer);
+  var p = P();
+  var coins = sprint.score * 2;
+  p.coins += coins; p.xp += sprint.score * 5; p.quests.sprints++;
+  if(sprint.score > p.sprintBest) p.sprintBest = sprint.score;
+  renderStats();
+  $("sprint-card").innerHTML = '<div class="center"><div class="result-big">⏱️</div>' +
+    '<h2 style="font-size:30px;margin:4px 0">Time! Lap complete.</h2>' +
+    '<p style="font-size:19px;font-weight:600">You answered <b>'+sprint.score+'</b> correctly in 60 seconds.</p>' +
+    '<p style="font-size:17px">Rewards: <b>+'+(sprint.score*5)+' XP</b> · <b>+'+coins+' 🪙</b> · Best ever: <b>'+p.sprintBest+'</b></p>' +
+    '<div class="rowflex" style="justify-content:center;margin-top:12px"><button class="btn" data-quit-sprint>Back to track map 🗺️</button><button class="btn ghost" id="sprint-again">Run it again</button></div></div>';
+  $("sprint-again").addEventListener("click", startSprint);
+  bindSprintQuits();
+}
+function bindSprintQuits(){
+  Array.prototype.forEach.call(document.querySelectorAll("[data-quit-sprint]"), function(b){
+    b.onclick = function(){
+      if(sprint && sprint.timer) clearInterval(sprint.timer);
+      sprint = null;
+      showView("map"); renderAll();
+    };
+  });
+}
+</script>
+
+<script>
+"use strict";
+/* ============================== AUTH ============================== */
+function renderTiles(){
+  var html = "";
+  if(!profiles.length){
+    html = '<p class="mut" style="font-weight:600;margin-top:12px">No racers yet — be the first! Create your account in the sign-up card, pick your F1 car, and set your colors. 🏁</p>';
+  }
+  profiles.forEach(function(pr, i){
+    var done = Object.keys(pr.prog.done).length;
+    html += '<button class="tile" data-tile="'+i+'">' +
+      '<span class="carav">'+carSVG(pr.avatarCar)+'</span>' +
+      '<span><span class="tname">'+esc(pr.name)+'</span><br>' +
+      '<span class="tsub">Grade '+pr.grade+' · '+THEMES[pr.theme].world+' · '+done+'/20 levels · '+pr.prog.xp+' XP</span></span>' +
+      '<span style="margin-left:auto;font-size:20px">→</span></button>';
+  });
+  $("profile-tiles").innerHTML = html;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-tile]"), function(b){
+    b.addEventListener("click", function(){
+      var pr = profiles[parseInt(b.getAttribute("data-tile"),10)];
+      session.loginTarget = pr;
+      msg($("auth-msg"), "");
+      $("login-box").classList.remove("hidden");
+      $("login-name").textContent = pr.name;
+      $("login-pass").placeholder = "Your password";
+      $("btn-login-go").textContent = "Start engine 🏎️";
+      $("btn-forgot").classList.remove("hidden");
+      $("forgot-box").classList.add("hidden");
+      $("login-pass").value = "";
+      $("login-pass").focus();
+    });
+  });
+}
+function enterApp(pr){
+  session.user = pr;
+  showScreen("screen-app");
+  renderAll();
+  if(!pr.prog.placementDone){
+    msg($("app-msg"), "🏁 One quick Placement Lap first — 5 questions so BrainPrix can set your difficulty just right.", true);
+    setTimeout(function(){
+      startQuiz({title:"🏁 Placement Lap — show us your speed!", set:buildSet("mixed",2,5,"steady"), mode:"placement", levelIdx:-1});
+    }, 600);
+  } else {
+    showView("map");
+  }
+}
+$("btn-login-go").addEventListener("click", function(){
+  var pr = session.loginTarget; if(!pr) return;
+  var pw = $("login-pass").value;
+  if(pw === pr.pass){ enterApp(pr); }
+  else msg($("auth-msg"), "🚫 Wrong password — try again, or use “Forgot password?” with your recovery code.");
+});
+$("btn-forgot").addEventListener("click", function(){ $("forgot-box").classList.toggle("hidden"); });
+$("btn-reset-go").addEventListener("click", function(){
+  var pr = session.loginTarget; if(!pr) return;
+  var code = $("forgot-code").value.trim().toUpperCase();
+  var np = $("forgot-newpass").value;
+  if(!pr.recovery || code !== pr.recovery.toUpperCase()){ msg($("auth-msg"), "🚫 That recovery code doesn't match. Check the code from sign-up day and try again."); return; }
+  if(np.length < 4){ msg($("auth-msg"), "New password needs at least 4 characters."); return; }
+  pr.pass = np;
+  msg($("auth-msg"), "✅ Password reset! Log in with your new password, " + esc(pr.name) + ".", true);
+  $("forgot-box").classList.add("hidden");
+  $("login-pass").value = "";
+  $("login-pass").focus();
+});
+Array.prototype.forEach.call(document.querySelectorAll(".theme-opt"), function(b){
+  b.addEventListener("click", function(){
+    Array.prototype.forEach.call(document.querySelectorAll(".theme-opt"), function(x){ x.classList.remove("sel"); });
+    b.classList.add("sel");
+    session.signupTheme = b.getAttribute("data-theme");
+  });
+});
+$("btn-signup").addEventListener("click", function(){
+  var name = $("su-name").value.trim();
+  var pw = $("su-pass").value;
+  var age = parseInt($("su-age").value,10) || 11;
+  var grade = parseInt($("su-grade").value,10) || 6;
+  if(name.length < 2){ msg($("auth-msg"), "Tell us your name (at least 2 letters) so your profile is really yours."); return; }
+  if(profiles.some(function(p){ return p.name.toLowerCase() === name.toLowerCase(); })){
+    msg($("auth-msg"), "That name already has a profile — tap it on the left to log in, or pick a different name."); return;
+  }
+  if(pw.length < 4){ msg($("auth-msg"), "Pick a password with at least 4 characters."); return; }
+  var carSel = {variant:session.signupCar.variant, body:session.signupCar.body, accent:session.signupCar.accent, rim:session.signupCar.rim};
+  var pr = makeProfile(name, pw, age, grade, session.signupTheme, genCode(), carSel);
+  profiles.push(pr);
+  session.pendingProfile = pr;
+  $("rec-code").textContent = pr.recovery;
+  $("signup-result").classList.remove("hidden");
+  msg($("auth-msg"), "");
+  renderTiles();
+});
+$("btn-start-placement").addEventListener("click", function(){
+  if(session.pendingProfile) enterApp(session.pendingProfile);
+});
+$("btn-grownups-auth").addEventListener("click", function(){
+  if(!session.user){
+    session.user = makeProfile("Grown-up guest", "", 0, 0, "racing", "", null);
+    showScreen("screen-app");
+    renderAll();
+    showView("grownups");
+    msg($("app-msg"), "👀 Grown-ups view — you're browsing as a guest. Log in as a racer to play.", true);
+  } else {
+    showScreen("screen-app");
+    showView("grownups");
+  }
+});
+$("btn-logout").addEventListener("click", function(){
+  session.user = null;
+  if(quizTimer) clearInterval(quizTimer);
+  if(sprint && sprint.timer) clearInterval(sprint.timer);
+  showScreen("screen-auth");
+  renderTiles();
+  $("login-box").classList.add("hidden");
+  msg($("auth-msg"), "👋 Logged out. Your progress is saved to your profile — see you at the next race!", true);
+});
+
+/* ============================== NAV & MODES ============================== */
+Array.prototype.forEach.call(document.querySelectorAll(".navbtn"), function(b){
+  b.addEventListener("click", function(){
+    var v = b.getAttribute("data-view");
+    if(quizTimer) clearInterval(quizTimer);
+    if(sprint && sprint.timer) clearInterval(sprint.timer);
+    showView(v); renderAll();
+  });
+});
+Array.prototype.forEach.call(document.querySelectorAll("[data-goto]"), function(b){
+  b.addEventListener("click", function(){ showView(b.getAttribute("data-goto")); renderAll(); });
+});
+$("btn-quit-quiz").addEventListener("click", quitQuiz);
+$("btn-sprint").addEventListener("click", startSprint);
+$("btn-revenge").addEventListener("click", function(){
+  var p = P(); if(!p) return;
+  if(!p.missed.length){ msg($("app-msg"), "🥊 Your Rematch list is empty — miss a question in a level and it will be waiting for you here.", true); return; }
+  var set = shuffle(p.missed).slice(0,5);
+  startQuiz({title:"🥊 Revenge Rematch", set:set, mode:"revenge", levelIdx:-1});
+});
+$("btn-practice").addEventListener("click", function(){
+  var p = P(); if(!p) return;
+  var set = buildSet("mixed", levelDiff(3,p), 5, "support");
+  startQuiz({title:"🛠️ Practice Pits — untimed, with worked examples", set:set, mode:"practice", levelIdx:-1});
+});
+bindSprintQuits();
+
+/* ============================== INIT ============================== */
+renderPicker("su-car-picker", session.signupCar, null);
+renderTiles();
+setTimeout(function(){
+  showScreen("screen-auth");
+}, 1400);
+</script>
+</body>
+</html>
