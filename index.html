@@ -734,7 +734,7 @@ footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:
         <h3>👀 Grown-ups view</h3>
         <p class="mut" style="font-weight:600;margin-top:0">Progress, accuracy and weak spots for every racer. BrainPrix quietly adjusts each child's pace — more challenge for fast finishers, smaller steps, hints and extra review for anyone who needs support. Kids never see pace labels; they're only shown here.</p>
         <div id="grow-cloud-note" class="mb"></div>
-        <div class="rowflex mb"><button class="btn ghost small" id="btn-grow-refresh">↻ Refresh roster</button><span class="mut" id="grow-roster-meta" style="font-weight:700;font-size:14px"></span></div>
+        <div class="rowflex mb"><button class="btn ghost small" id="btn-grow-refresh">↻ Refresh roster</button><button class="btn ghost small hidden" id="btn-grow-lock" type="button">🔒 Lock roster on this device</button><span class="mut" id="grow-roster-meta" style="font-weight:700;font-size:14px"></span></div>
         <div class="grow-grid" id="grow-grid"></div>
       </div>
     </div>
@@ -761,10 +761,12 @@ footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:
 var CLOUD_URL = "https://script.google.com/macros/s/AKfycbzjpQcN-gNQB3X59dfHja4BDn4d_nJaHtU5KpOLB4VDUXOXp-DjhHQC28j0Ht6qrrzq/exec";
 /* The backend's grown-ups roster (auntview) is gated by the
    AUNT_PASSWORD set inside the Apps Script backend. That password
-   is NEVER stored in this page: the grown-up types it in the
-   grown-ups view, and it is held in memory for this session only
-   (bpAuntKey in the cloud engine below), then sent with the
-   roster request. */
+   is NEVER baked into this page: the grown-up types it once in
+   the grown-ups view, and after the roster loads successfully it
+   is remembered in this device's localStorage only
+   (bpAuntKey / BP_LS_AUNT_KEY in the cloud engine below), so she
+   is not asked again on her own phone. The "Lock roster on this
+   device" button forgets it. */
 
 /* ============================== DATA ============================== */
 var THEMES = {
@@ -1207,10 +1209,22 @@ function queueCloudSave(pr){
      action, and it counts completed levels from a "levels" map
      inside the state, so saves mirror done/stars into it. */
 var BP_LS_TOKENS = "brainprix_cloud_tokens_v1";
+var BP_LS_AUNT_KEY = "brainprix_aunt_key_v1";
 /* Grown-ups roster key, typed by the grown-up in the grown-ups
-   view. Memory only — never written to localStorage or the page,
-   gone when the tab closes. */
-var bpAuntKey = "";
+   view. Never baked into the page code. After a successful
+   auntview load it is saved in this device's localStorage, and
+   on app load it is read back from there — so opening the
+   Grown-ups view on her own phone loads the full roster (every
+   user + progress) immediately, with no password prompt. A
+   rejected password, or the Lock button, clears it again. */
+var bpAuntKey = bpLsGet(BP_LS_AUNT_KEY) || "";
+if(typeof bpAuntKey !== "string") bpAuntKey = "";
+function bpRememberAuntKey(){ if(bpAuntKey) bpLsSet(BP_LS_AUNT_KEY, bpAuntKey); }
+function bpForgetAuntKey(){ bpAuntKey = ""; bpLsDel(BP_LS_AUNT_KEY); bpUpdateGrowLockBtn(); }
+function bpUpdateGrowLockBtn(){
+  var b = document.getElementById("btn-grow-lock");
+  if(b) b.classList.toggle("hidden", !bpAuntKey);
+}
 function cloudTokenFor(name){
   var t = bpLsGet(BP_LS_TOKENS) || {};
   return t[String(name || "").toLowerCase()] || "";
@@ -1364,6 +1378,11 @@ function cloudFetchRoster(){
   if(!bpAuntKey) return Promise.reject(new Error("aunt-key-needed"));
   return cloudPost({action:"auntview", auntPassword:bpAuntKey}).then(function(res){
     if(res && res.ok && res.students){
+      /* The password just proved itself — remember it on THIS
+         device so the grown-up is never asked again here. This
+         is the only place the key is written to localStorage. */
+      bpRememberAuntKey();
+      bpUpdateGrowLockBtn();
       var students = res.students.map(function(s){
         return { name:s.name, grade:s.grade || 6, track:s.track || "",
           xp:s.xp || 0, coins:s.coins || 0, streak:s.streak || 0,
@@ -1376,6 +1395,7 @@ function cloudFetchRoster(){
       bpLsSet(BP_LS_ROSTER, cloudRosterCache);
       return students;
     }
+    if(res && /Wrong aunt password/.test(String(res.error || ""))) bpForgetAuntKey();
     throw new Error((res && res.error) || "roster-failed");
   });
 }
@@ -2425,13 +2445,16 @@ function renderRanks(){
 }
 var bpRosterFetching = false;
 /* The cloud roster is gated by the backend's grown-ups password.
-   It is typed here, kept in session memory only (bpAuntKey), and
-   never stored in the page or on the device. */
+   It is typed here and never stored in the page code; after the
+   first successful unlock it is remembered in this device's
+   localStorage (see bpRememberAuntKey), so this prompt only
+   appears on a new device or after locking the roster. */
 function showAuntUnlock(note, wrong){
+  bpUpdateGrowLockBtn();
   if(!note) return;
   note.innerHTML = '<div class="err">🔒 <b>Cloud roster is locked.</b> ' +
     (wrong ? "That password didn't match the cloud's grown-ups password — try again. " : "") +
-    'Type the grown-ups password (the AUNT_PASSWORD set in the BrainPrix Cloud backend) to load every racer from the cloud. Local racers on this device are shown below either way.</div>' +
+    'Type the grown-ups password once to load every racer and their progress from the cloud. After the first successful unlock, this device remembers it — you won\'t be asked again on your phone. Local racers on this device are shown below either way.</div>' +
     '<div class="rowflex mt"><input type="password" id="grow-aunt-pass" placeholder="Grown-ups password" autocomplete="off" style="max-width:280px">' +
     '<button class="btn small" id="btn-grow-unlock">Unlock cloud roster</button></div>';
   var inp = $("grow-aunt-pass"), btn = $("btn-grow-unlock");
@@ -2459,17 +2482,19 @@ function refreshGrownupsFromCloud(manual){
   }
   if(bpRosterFetching) return Promise.resolve(false);
   bpRosterFetching = true;
-  if(note) note.innerHTML = '<div class="ok">☁️ Loading the class roster from the cloud…</div>';
+  bpUpdateGrowLockBtn();
+  if(note) note.innerHTML = '<div class="ok">☁️ Loading every racer and their progress from the cloud…</div>';
   return cloudFetchRoster().then(function(students){
     bpRosterFetching = false;
-    if(note) note.innerHTML = '<div class="ok">☁️ <b>Cloud roster loaded</b> — every student below syncs from their own phone or tablet. Last updated just now.</div>';
+    bpUpdateGrowLockBtn();
+    if(note) note.innerHTML = '<div class="ok">☁️ <b>All racers loaded</b> — everyone who has signed up, with their progress, syncing from their own phone or tablet. This device remembers your grown-ups password, so you won\'t be asked again here.</div>';
     if(meta) meta.textContent = students.length + " student(s) in the cloud";
     renderGrownups(); renderRanks();
     return true;
   }).catch(function(err){
     bpRosterFetching = false;
     if(err && /Wrong aunt password/.test(String(err.message || ""))){
-      bpAuntKey = "";
+      bpForgetAuntKey();
       showAuntUnlock(note, true);
       if(meta) meta.textContent = profiles.length + " racer(s) on this device · cloud roster locked";
       renderGrownups();
@@ -3102,6 +3127,20 @@ renderTiles();
 updateSyncChip();
 var bpGrowBtn = $("btn-grow-refresh");
 if(bpGrowBtn) bpGrowBtn.addEventListener("click", function(){ refreshGrownupsFromCloud(true); });
+var bpGrowLockBtn = $("btn-grow-lock");
+bpUpdateGrowLockBtn();
+if(bpGrowLockBtn) bpGrowLockBtn.addEventListener("click", function(){
+  /* Forget the remembered password on this device and drop the
+     cached cloud roster, so the view returns to the locked
+     prompt and no kid's progress stays on screen. */
+  bpForgetAuntKey();
+  cloudRosterCache = null;
+  bpLsDel(BP_LS_ROSTER);
+  var note = $("grow-cloud-note"), meta = $("grow-roster-meta");
+  showAuntUnlock(note, false);
+  if(meta) meta.textContent = profiles.length + " racer(s) on this device · cloud roster locked";
+  renderGrownups();
+});
 window.addEventListener("online", function(){ updateSyncChip(); flushCloudQueue(); });
 window.addEventListener("offline", function(){ updateSyncChip(); });
 document.addEventListener("visibilitychange", function(){
