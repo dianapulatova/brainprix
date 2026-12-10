@@ -304,6 +304,20 @@ table.lb tr.me td{background:var(--red-soft);font-weight:700}
 @media (prefers-reduced-motion: reduce){.win-big{animation:none}.duel-car{transition:none}}
 .result-big{font-size:52px;text-align:center}
 .center{text-align:center}
+/* ---------- Online challenges (Race a Friend) ---------- */
+.mode-btn.mode-primary{border-color:var(--red);background:var(--red-soft)}
+.wait-badge{display:inline-block;background:var(--gold);color:#17181c;border-radius:999px;padding:1px 9px;font-size:13px;font-weight:800;margin-left:8px;vertical-align:2px}
+.pdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:1px;flex:0 0 auto}
+.pdot.on{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.22)}
+.pdot.off{background:#9aa0ab}
+.founder-badge{display:inline-block;background:var(--gold);color:#17181c;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;margin-left:7px;vertical-align:2px;white-space:nowrap}
+.duel-car.ghostcar{opacity:.55;filter:grayscale(.5)}
+.btn-mega{width:100%;padding:18px 22px;font-size:21px;border-radius:16px;box-shadow:0 8px 22px rgba(230,51,41,.35)}
+.champ-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface2);border:2px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);margin-top:10px}
+.champ-row:hover{border-color:var(--red)}
+.champ-code{font-family:ui-monospace,Menlo,monospace;font-weight:800;letter-spacing:.12em;font-size:19px;color:var(--red)}
+.big-code{font-family:ui-monospace,Menlo,monospace;font-size:clamp(38px,10vw,54px);font-weight:800;letter-spacing:.22em;background:var(--surface2);border:2px dashed var(--red);border-radius:14px;padding:14px 8px;text-align:center;color:var(--red);margin:10px 0}
+.code-input{text-transform:uppercase;font-family:ui-monospace,Menlo,monospace;letter-spacing:.18em;font-weight:800;text-align:center;font-size:22px !important}
 .rowflex{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .mt{margin-top:14px}.mb{margin-bottom:10px}
 footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:var(--ink2);font-weight:600;font-size:14px}
@@ -464,6 +478,7 @@ footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:
         <p class="mut" style="margin:0;font-weight:600">Your own driver profile, your own garage, your own road to Stuy.</p>
         <label class="flabel" for="su-name">Your name</label>
         <input type="text" id="su-name" placeholder="First name" maxlength="24" />
+        <div id="su-name-err" class="hidden" style="margin-top:8px"></div>
         <label class="flabel" for="su-pass">Password</label>
         <div class="pwwrap"><input type="password" id="su-pass" autocomplete="new-password" placeholder="Something you'll remember" /><button type="button" class="pweye" data-eye="su-pass" aria-label="Show or hide password">👁️</button></div>
         <label class="flabel" for="su-email">Parent or racer email <span class="mut">(optional — for password recovery only)</span></label>
@@ -563,7 +578,7 @@ footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:
             <button class="mode-btn" id="btn-sprint"><span class="mic">⏱️</span><span><b>Lap Sprint</b><small>60 seconds. As many questions as you can. Pure speed.</small></span></button>
             <button class="mode-btn" id="btn-revenge"><span class="mic">🥊</span><span><b>Revenge Rematch</b><small id="revenge-sub">Beat the questions that beat you.</small></span></button>
             <button class="mode-btn" id="btn-practice"><span class="mic">🛠️</span><span><b>Practice Pits</b><small>Untimed practice with worked examples. No pressure, all learning.</small></span></button>
-            <button class="mode-btn" id="btn-duel"><span class="mic">🏁</span><span><b>Race a Friend (same device)</b><small>Two racers, one screen — same questions, first car to the finish line wins.</small></span></button>
+            <button class="mode-btn" id="btn-duel"><span class="mic">🏁</span><span><b>Race a Friend</b><span class="wait-badge hidden" id="duel-badge"></span><small>Race online from your own devices with a challenge code — or two players on this one screen.</small></span></button>
           </div>
           <div class="card panel mt">
             <h3>🚗 My Ride</h3>
@@ -604,16 +619,66 @@ footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:
       <div class="card qcard" id="sprint-card"></div>
     </div>
 
-    <!-- DUEL VIEW (same-device 2-player) -->
+    <!-- DUEL VIEW (Race a Friend: online challenges + same-device 2-player) -->
     <div id="view-duel" class="hidden">
       <div class="quiz-head">
         <button class="btn ghost small" id="btn-duel-back">← Back to map</button>
         <h2 style="margin:0;font-size:26px">🏁 Race a Friend</h2>
-        <span class="chip">📱 Same device · 2 players</span>
         <span class="chip hidden" id="duel-qcount"></span>
       </div>
 
-      <div id="duel-setup">
+      <!-- Chooser: online (own devices) or same-device -->
+      <div id="duel-home">
+        <p class="mut" style="font-weight:600;margin:12px 0 0">Two ways to race a friend — pick one:</p>
+        <button class="mode-btn mode-primary" id="btn-mode-online"><span class="mic">🌐</span><span><b>Race Online — each on your own device</b><small>Create a challenge, send your friend the code, and race their ghost car from your own phone. They race yours on theirs!</small></span></button>
+        <button class="mode-btn" id="btn-mode-local"><span class="mic">📱</span><span><b>Same Device — 2 players, one screen</b><small>Two racers sharing this phone or tablet, answering side by side on the same questions.</small></span></button>
+      </div>
+
+      <!-- ONLINE PANEL -->
+      <div id="online-panel" class="hidden">
+        <div class="card panel mt">
+          <h3>🌐 Start a new online race</h3>
+          <p class="mut" style="font-weight:600;margin-top:0">The questions come from <b>your</b> track (<b id="online-my-grade">Grade 6</b>), so pick the race size:</p>
+          <div class="rowflex">
+            <button class="btn" id="btn-create-duel" style="flex:1;min-width:200px">⚔️ Duel — you + 1 friend</button>
+            <button class="btn dark" id="btn-create-gp" style="flex:1;min-width:200px">🏆 Grand Prix — up to 8 racers</button>
+          </div>
+          <div id="online-create-msg" class="mt"></div>
+          <p class="mut" style="font-weight:600;font-size:14px;margin-bottom:0">You race first, right away. Your run becomes the ghost your friends chase. Then you get a code to send them.</p>
+        </div>
+
+        <div class="card panel mt">
+          <h3>🔑 Join a friend's race</h3>
+          <p class="mut" style="font-weight:600;margin-top:0">Got a code from a friend? Type it here — you'll race the exact same questions against their ghost car.</p>
+          <div class="rowflex">
+            <input type="text" id="join-code" class="code-input" placeholder="CODE" maxlength="8" autocomplete="off" style="flex:1;min-width:170px" />
+            <button class="btn" id="btn-join-go">Find my race →</button>
+          </div>
+          <div id="join-msg" class="mt"></div>
+          <div id="join-preview" class="hidden"></div>
+        </div>
+
+        <div class="card panel mt">
+          <h3>🏁 My Challenges</h3>
+          <p class="mut" style="font-weight:600;margin-top:0">Races you created or joined. Tap one to see the standings — or to race it if you haven't yet.</p>
+          <div id="my-challenges"><p class="mut" style="font-weight:600">No challenges yet — create one above, or join a friend's with their code!</p></div>
+        </div>
+      </div>
+
+      <!-- ONLINE RACE -->
+      <div id="online-race" class="hidden">
+        <div class="card panel" style="margin-top:14px">
+          <div id="online-track"></div>
+          <p class="mut" style="font-weight:600;margin:6px 0 0">👻 Ghost cars replay your friends' real runs — they always finish on exactly the score they earned, revealed bit by bit as you answer, so no spoilers!</p>
+        </div>
+        <div class="card qcard" id="online-qcard"></div>
+        <div id="online-fb"></div>
+      </div>
+
+      <!-- ONLINE RESULT / STANDINGS -->
+      <div id="online-result" class="hidden" style="margin-top:14px"></div>
+
+      <div id="duel-setup" class="hidden">
         <p class="mut" style="font-weight:600;margin:12px 0 0">Two racers, one screen. Each player picks their own profile, races their own F1 car in their own colors, and answers the <b>same questions</b> — taken from the younger racer's track so it's fair. Every correct answer moves your car one step; wrong answers don't move. First car to 10 steps wins, or most progress when the questions run out. Both racers keep the XP and coins they earn.</p>
         <div id="duel-setup-note" class="mt"></div>
         <div class="duel-setup-grid" id="duel-slots"></div>
@@ -642,6 +707,7 @@ footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:
         <h3>🏎️ My F1 Car</h3>
         <p class="mut" style="font-weight:600;margin-top:0">Your car is your avatar — it shows on your profile, the family leaderboard and the track map. Switch cars or repaint anytime; it updates everywhere instantly.</p>
         <div id="garage-car-picker"></div>
+        <div class="rowflex mt"><button class="btn ghost small" id="btn-test-sound" type="button">🔊 Test Sound</button><span class="mut" style="font-weight:600;font-size:14px">Tap to hear the engine — the quickest way to check your sound is working.</span></div>
       </div>
       <div class="card panel mt">
         <h3>🔧 The Garage Shop — spend your 🪙 coins</h3>
@@ -657,6 +723,20 @@ footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:
         <p class="mut" style="font-weight:600;margin-top:0">Ranked by XP. Bragging rights are real.</p>
         <div style="overflow-x:auto">
         <table class="lb"><thead><tr><th>#</th><th>Racer</th><th>World</th><th>Level</th><th>XP</th><th>🔥 Streak</th></tr></thead><tbody id="lb-body"></tbody></table>
+        </div>
+      </div>
+      <div class="card panel mt">
+        <h3>🌟 Today's Winners</h3>
+        <p class="mut" style="font-weight:600;margin-top:0">XP earned <b>today only</b> — everybody starts fresh at midnight. 🏆 = friend challenges won today.</p>
+        <div style="overflow-x:auto">
+        <table class="lb"><thead><tr><th>#</th><th>Racer</th><th>XP today</th><th>🏆 Wins today</th></tr></thead><tbody id="daily-body"></tbody></table>
+        </div>
+      </div>
+      <div class="card panel mt">
+        <h3>🏆 Season Standings</h3>
+        <p class="mut" style="font-weight:600;margin-top:0">Grand Prix championship points (25–18–15–12…) from every online Grand Prix you've raced. The season never resets — chase the crown!</p>
+        <div style="overflow-x:auto">
+        <table class="lb"><thead><tr><th>#</th><th>Racer</th><th>Season points</th></tr></thead><tbody id="season-body"></tbody></table>
         </div>
       </div>
     </div>
@@ -887,7 +967,14 @@ function blankProgress(){
     xp:0, coins:40, streak:1, stars:{}, done:{}, missed:[], sprintBest:0,
     gear:[],
     skills:{}, questsClaimed:{}, quests:{answered:0, stars:0, sprints:0},
-    placementDone:false, pace:"steady", lastPlayed:null
+    placementDone:false, pace:"steady", lastPlayed:null,
+    /* Daily record ({date, xp, wins} — resets by calendar date) and
+       season record (Grand Prix championship points, never resets).
+       winsCounted / seasonCounted remember which online challenges
+       have already paid out their win bonus / season points so a
+       racer can never double-collect by re-opening standings. */
+    daily:{date:"", xp:0, wins:0}, season:{points:0},
+    winsCounted:{}, seasonCounted:{}
   };
 }
 /* ================= LOCAL PERSISTENCE + CLOUD SYNC ENGINE =================
@@ -917,8 +1004,15 @@ function blankProgress(){
         (auntPassword is typed by the grown-up at runtime — it is
         never stored in this page, only held in session memory)
    Challenge endpoints (createChallenge / joinChallenge /
-   submitRun / challengeStandings) live on the same backend but
-   have NO UI in this build. Passwords are NEVER sent in plain
+   submitRun / challengeStandings) live on the same backend and
+   power the online Race a Friend mode: a challenge is a
+   questionSetId ("bp1-g<grade>-mixed-<count>") plus a
+   server-issued seed — every device rebuilds the identical
+   question set locally with a seeded RNG, so friends race the
+   SAME questions. Standings entries are {name, correct, timeSec,
+   points}; the backend does not enforce race size or one-run-per-
+   racer, so the app checks both from the standings itself.
+   Passwords are NEVER sent in plain
    text: only the SHA-256 hash from hashPassword() leaves the
    device — the backend treats that hash as the credential and
    stores only a hash of it. */
@@ -1261,6 +1355,7 @@ function cloudFetchRoster(){
         return { name:s.name, grade:s.grade || 6, track:s.track || "",
           xp:s.xp || 0, coins:s.coins || 0, streak:s.streak || 0,
           levelsCompleted:s.levelsCompleted || 0, lastActive:s.lastActive || null,
+          createdAt:s.createdAt || null,
           theme:"racing", avatarCar:carFromBackend(s.carId, null),
           pace:"steady", skills:{} };
       });
@@ -1348,6 +1443,35 @@ function bpAutosaveTick(){
 function genCode(){
   var words=["RACE","TURBO","LAP","ZOOM","PISTA","APEX"];
   return words[Math.floor(Math.random()*words.length)] + "-" + (1000+Math.floor(Math.random()*9000));
+}
+/* ================= DAILY RECORD + SEASON POINTS =================
+   Every XP award in the app flows through awardXP so the daily
+   record ({date, xp, wins}) stays exact; challenge wins call
+   bpDailyWin. Season points (Grand Prix only) are synced from
+   live standings by the online-race code via prog.seasonCounted,
+   so a racer's season total always equals the sum of the points
+   they currently hold across their Grand Prix challenges. */
+function bpTodayStr(){
+  var d = new Date();
+  return d.getFullYear() + "-" + ("0"+(d.getMonth()+1)).slice(-2) + "-" + ("0"+d.getDate()).slice(-2);
+}
+function bpDaily(p){
+  if(!p) return {date:bpTodayStr(), xp:0, wins:0};
+  if(!p.daily || p.daily.date !== bpTodayStr()) p.daily = {date:bpTodayStr(), xp:0, wins:0};
+  return p.daily;
+}
+function bpDailyRead(p){
+  if(!p || !p.daily || p.daily.date !== bpTodayStr()) return {xp:0, wins:0};
+  return {xp:p.daily.xp || 0, wins:p.daily.wins || 0};
+}
+function awardXP(pr, n){
+  if(!pr || !pr.prog || !n) return;
+  pr.prog.xp += n;
+  bpDaily(pr.prog).xp += n;
+}
+function bpDailyWin(pr){
+  if(!pr || !pr.prog) return;
+  bpDaily(pr.prog).wins++;
 }
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
@@ -2009,7 +2133,7 @@ function finishQuiz(){
   var coinGain = correct * 4 + stars * 6 + (quiz.mode === "boss" ? 25 : 0);
   var leveledMsg = "";
   if(p){
-    p.xp += xpGain; p.coins += coinGain; p.lastPlayed = new Date().toDateString();
+    awardXP(session.user, xpGain); p.coins += coinGain; p.lastPlayed = new Date().toDateString();
     if(quiz.mode === "level" || quiz.mode === "boss"){
       var li = quiz.levelIdx;
       if(stars > 0){
@@ -2234,11 +2358,35 @@ function renderRanks(){
   var rows = Object.keys(byName).map(function(k){ return byName[k]; }).map(function(pr){
     var tl = trackOf(pr).length;
     var lvl = Object.keys(pr.prog.done).length + 1; if(lvl > tl) lvl = tl;
-    return {name:pr.name, theme:pr.theme, xp:pr.prog.xp, streak:pr.prog.streak, lvl:lvl, me: session.user === pr, avatarCar:pr.avatarCar};
+    var dy = bpDailyRead(pr.prog);
+    return {name:pr.name, theme:pr.theme, xp:pr.prog.xp, streak:pr.prog.streak, lvl:lvl, me: session.user === pr, avatarCar:pr.avatarCar,
+            dailyXp:dy.xp, dailyWins:dy.wins, seasonPts:(pr.prog.season && pr.prog.season.points) || 0};
   }).sort(function(a,b){ return b.xp - a.xp; });
+  var dot = (typeof bpDot === "function") ? bpDot : function(){ return ""; };
+  var fbadge = (typeof bpFounderBadge === "function") ? bpFounderBadge : function(){ return ""; };
   $("lb-body").innerHTML = rows.map(function(r, i){
-    return '<tr class="'+(r.me ? "me" : "")+'"><td>'+(i+1)+'</td><td><span class="lb-car">'+carSVG(r.avatarCar)+'</span>'+(i===0?"👑 ":"")+esc(r.name)+(r.me?" (you)":"")+'</td><td>'+THEMES[r.theme].icon+' '+esc(r.theme)+'</td><td>Level '+r.lvl+'</td><td>'+r.xp+'</td><td>'+r.streak+' days</td></tr>';
+    return '<tr class="'+(r.me ? "me" : "")+'"><td>'+(i+1)+'</td><td><span class="lb-car">'+carSVG(r.avatarCar)+'</span>'+dot(r.name)+(i===0?"👑 ":"")+esc(r.name)+fbadge(r.name)+(r.me?" (you)":"")+'</td><td>'+THEMES[r.theme].icon+' '+esc(r.theme)+'</td><td>Level '+r.lvl+'</td><td>'+r.xp+'</td><td>'+r.streak+' days</td></tr>';
   }).join("");
+  /* Today's Winners — same merged roster, ranked by today's XP. */
+  var dEl = $("daily-body");
+  if(dEl){
+    var dRows = rows.slice().sort(function(a,b){ return (b.dailyXp - a.dailyXp) || (b.dailyWins - a.dailyWins); });
+    dEl.innerHTML = dRows.length && dRows.some(function(r){ return r.dailyXp > 0 || r.dailyWins > 0; })
+      ? dRows.map(function(r, i){
+          return '<tr class="'+(r.me ? "me" : "")+'"><td>'+(i+1)+'</td><td><span class="lb-car">'+carSVG(r.avatarCar)+'</span>'+dot(r.name)+(i===0?"👑 ":"")+esc(r.name)+fbadge(r.name)+(r.me?" (you)":"")+'</td><td>'+r.dailyXp+'</td><td>'+(r.dailyWins ? "🏆 × " + r.dailyWins : "—")+'</td></tr>';
+        }).join("")
+      : '<tr><td colspan="4" class="mut" style="font-weight:600">No XP earned yet today — the first racer on the track tops this board!</td></tr>';
+  }
+  /* Season Standings — lifetime Grand Prix championship points. */
+  var sEl = $("season-body");
+  if(sEl){
+    var sRows = rows.slice().sort(function(a,b){ return b.seasonPts - a.seasonPts; });
+    sEl.innerHTML = sRows.length && sRows.some(function(r){ return r.seasonPts > 0; })
+      ? sRows.map(function(r, i){
+          return '<tr class="'+(r.me ? "me" : "")+'"><td>'+(i+1)+'</td><td><span class="lb-car">'+carSVG(r.avatarCar)+'</span>'+dot(r.name)+(i===0?"👑 ":"")+esc(r.name)+fbadge(r.name)+(r.me?" (you)":"")+'</td><td>'+r.seasonPts+'</td></tr>';
+        }).join("")
+      : '<tr><td colspan="3" class="mut" style="font-weight:600">No Grand Prix points yet — finish an online Grand Prix to open the season!</td></tr>';
+  }
 }
 var bpRosterFetching = false;
 /* The cloud roster is gated by the backend's grown-ups password.
@@ -2465,7 +2613,7 @@ function endSprint(){
   if(sprint.score > 0) sfxReward();
   var p = P();
   var coins = sprint.score * 2;
-  p.coins += coins; p.xp += sprint.score * 5; p.quests.sprints++;
+  p.coins += coins; awardXP(session.user, sprint.score * 5); p.quests.sprints++;
   if(sprint.score > p.sprintBest) p.sprintBest = sprint.score;
   renderStats(); saveNote();
   if(session.user) cloudSaveProfile(session.user);
@@ -2540,6 +2688,13 @@ function enterApp(pr){
   if(cloudEnabled() && pr.name !== "Grown-up guest") cloudSaveProfile(pr);
   showScreen("screen-app");
   renderAll();
+  /* Presence + challenge hooks (defined with the online-race code):
+     stamp this racer active, refresh the waiting-for-you badge, and
+     if they arrived through a ?challenge=CODE link, open that
+     race's join prompt now that they're signed in. */
+  if(typeof bpStampActive === "function") bpStampActive(pr.name);
+  if(typeof bpCheckWaiting === "function") bpCheckWaiting();
+  if(typeof bpHandlePendingChallenge === "function") bpHandlePendingChallenge();
   if(!pr.prog.placementDone){
     msg($("app-msg"), "🏁 One quick Placement Lap first — 5 questions so BrainPrix can set your difficulty just right.", true);
     setTimeout(function(){
@@ -2756,7 +2911,13 @@ Array.prototype.forEach.call(document.querySelectorAll(".theme-opt"), function(b
     session.signupTheme = b.getAttribute("data-theme");
   });
 });
+$("su-name").addEventListener("input", function(){
+  var ne = $("su-name-err");
+  if(ne){ ne.classList.add("hidden"); ne.innerHTML = ""; }
+});
 $("btn-signup").addEventListener("click", function(){
+  var ne0 = $("su-name-err");
+  if(ne0){ ne0.classList.add("hidden"); ne0.innerHTML = ""; }
   var name = $("su-name").value.trim();
   var pw = $("su-pass").value;
   var email = $("su-email").value.trim();
@@ -2807,7 +2968,24 @@ $("btn-signup").addEventListener("click", function(){
         if(res.recovery){ pr.recovery = res.recovery; $("rec-code").textContent = res.recovery; bpSaveLocal(); }
         msg($("auth-msg"), "☁️ Cloud account created! Your progress now syncs — log in on any phone or tablet and it's all there. Save the recovery code below!", true);
       } else if(res && res.error === "exists"){
-        msg($("auth-msg"), "☁️ That name already has a cloud account. Use “Log in & restore” on the left with your password — your cloud progress will merge with this device, never wipe it.", true);
+        /* The cloud already has an account with this name (usernames
+           are how friends find each other, so they must be unique).
+           Undo the just-created local profile — it has zero progress
+           and the name isn't theirs — keep EVERYTHING else in the
+           form filled, and point the racer straight at the name box
+           so they only have to retype that one thing. */
+        profiles = profiles.filter(function(x){ return x !== pr; });
+        if(session.pendingProfile === pr) session.pendingProfile = null;
+        bpSaveLocal(); renderTiles();
+        $("signup-result").classList.add("hidden");
+        msg($("auth-msg"), "");
+        var ne = $("su-name-err");
+        if(ne){
+          ne.innerHTML = '<div class="err">🚫 <b>That racer name is taken</b> — pick a different one. Everything else you typed is still here!<br><span style="font-weight:600">If that account is YOURS, tap <b>🔑 Sign In</b> at the top instead and use “Log in &amp; restore”.</span></div>';
+          ne.classList.remove("hidden");
+        }
+        $("su-name").focus();
+        $("su-name").select();
       } else {
         queueCloudSave(pr);
         msg($("auth-msg"), "📴 Account saved on this device — the cloud didn't confirm yet, so it's queued and will sync automatically when the cloud answers.", true);
@@ -2926,12 +3104,17 @@ function bpAudio(){
     if(!bpAC){
       var AC = window.AudioContext || window.webkitAudioContext;
       if(!AC) return null;
+      /* iOS: route game audio as media playback (where the platform
+         supports the Audio Session API) so the ringer/silent switch
+         doesn't kill the game's sounds the way it kills UI sounds.
+         Guarded — unsupported browsers simply skip it. */
+      try{ if("audioSession" in navigator) navigator.audioSession.type = "playback"; }catch(e){}
       bpAC = new AC();
       var comp = bpAC.createDynamicsCompressor();
-      comp.threshold.value = -18; comp.ratio.value = 6;
+      comp.threshold.value = -12; comp.ratio.value = 6;
       comp.connect(bpAC.destination);
       bpMaster = bpAC.createGain();
-      bpMaster.gain.value = 0.15;
+      bpMaster.gain.value = 0.24;
       bpMaster.connect(comp);
       var len = bpAC.sampleRate;
       bpNoiseBuf = bpAC.createBuffer(1, len, bpAC.sampleRate);
@@ -3133,8 +3316,17 @@ if(bpSoundBtn) bpSoundBtn.addEventListener("click", function(){
 });
 bpRenderSoundBtn();
 /* Warm up the audio context on the first tap anywhere, so the
-   first real sound isn't clipped by context startup. */
+   first real sound isn't clipped by context startup. bpAudio()
+   also RESUMES a suspended context, and this handler runs
+   synchronously inside the tap — exactly what iOS requires — so
+   every tap doubles as a "wake the engine" if iOS suspended it. */
 document.addEventListener("pointerdown", function(){ bpAudio(); }, false);
+/* iOS suspends audio contexts when the tab/app is backgrounded.
+   Re-resume the moment the page becomes visible again so the next
+   sound isn't silently dropped. */
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState === "visible") bpAudio();
+}, false);
 </script>
 
 <script>
@@ -3165,12 +3357,73 @@ function openDuel(){
   if(quizTimer) clearInterval(quizTimer);
   if(sprint && sprint.timer) clearInterval(sprint.timer);
   duelReset();
+  onlineStopTimer();
   showView("duel");
-  renderDuelSetup();
+  renderDuelHome();
+  /* Presence: opening Race a Friend counts as activity — stamp it
+     locally and push a save so the cloud lastActive refreshes and
+     friends see this racer as online while they browse. */
+  if(session.user && session.user.name !== "Grown-up guest"){
+    bpStampActive(session.user.name);
+    session.user.prog.lastPlayed = new Date().toDateString();
+    saveNote();
+    if(cloudEnabled()) cloudSaveProfile(session.user);
+    bpFlushPendingRuns();
+  }
 }
 function exitDuel(){
+  onlineStopTimer();
   showView("map");
   renderAll();
+  bpCheckWaiting();
+}
+/* Which sub-screen of the duel view is showing. The same-device
+   flow keeps managing duel-setup/duel-race/duel-result itself;
+   this helper handles the chooser, online panel, online race and
+   online result, and keeps the back button honest. */
+function duelShowOnly(id){
+  ["duel-home","online-panel","online-race","online-result"].forEach(function(x){
+    var el = $(x); if(el) el.classList.toggle("hidden", x !== id);
+  });
+  if(id !== "duel-home"){
+    ["duel-setup","duel-race","duel-result"].forEach(function(x){
+      var el = $(x); if(el) el.classList.add("hidden");
+    });
+  }
+  if(id !== "duel-race" && id !== "online-race") $("duel-qcount").classList.add("hidden");
+  $("btn-duel-back").textContent = (id === "duel-home") ? "← Back to map" : "← Race a Friend";
+}
+function renderDuelHome(){
+  onlineStopTimer();
+  ["duel-setup","duel-race","duel-result"].forEach(function(x){
+    var el = $(x); if(el) el.classList.add("hidden");
+  });
+  duelShowOnly("duel-home");
+  window.scrollTo(0,0);
+}
+function showOnlinePanel(){
+  duelShowOnly("online-panel");
+  var g = $("online-my-grade"); if(g && session.user) g.textContent = "Grade " + (session.user.grade || 6);
+  var pv = $("join-preview"); if(pv){ pv.classList.add("hidden"); pv.innerHTML = ""; }
+  msg($("join-msg"), "");
+  renderMyChallenges();
+  window.scrollTo(0,0);
+}
+function showLocalSetup(){
+  ["duel-home","online-panel","online-race","online-result"].forEach(function(x){
+    var el = $(x); if(el) el.classList.add("hidden");
+  });
+  $("btn-duel-back").textContent = "← Race a Friend";
+  renderDuelSetup();
+  window.scrollTo(0,0);
+}
+function bpDuelBack(){
+  onlineStopTimer();
+  var home = $("duel-home");
+  if(home && !home.classList.contains("hidden")){ exitDuel(); return; }
+  var race = $("online-race");
+  if(race && !race.classList.contains("hidden")){ online = null; showOnlinePanel(); return; }
+  renderDuelHome();
 }
 
 function renderDuelSetup(){
@@ -3358,7 +3611,8 @@ function finishDuel(){
     var win = duel.prog[pi] > duel.prog[1-pi];
     var xp = duel.correct[pi]*10 + (win ? 25 : 0);
     var coins = duel.correct[pi]*4 + (win ? 10 : 0);
-    pr.prog.xp += xp; pr.prog.coins += coins;
+    awardXP(pr, xp); pr.prog.coins += coins;
+    if(win) bpDailyWin(pr);
     pr.prog.lastPlayed = new Date().toDateString();
     return {pr:pr, win:win, xp:xp, coins:coins, correct:duel.correct[pi], prog:duel.prog[pi]};
   });
@@ -3398,8 +3652,768 @@ function finishDuel(){
   window.scrollTo(0,0);
 }
 
+/* ============================== ONLINE CHALLENGES ==============================
+   Race friends from their OWN devices on the BrainPrix Cloud
+   backend. A challenge = {code, mode, questionSetId, seed}: the
+   backend issues the code + seed, and every device rebuilds the
+   identical question set locally (seeded RNG swapped in for
+   buildSet), so all racers run the SAME questions. A submitted
+   run ({correct, timeSec}) becomes the ghost everyone else races:
+   the backend returns totals only, so a ghost's steps are spread
+   evenly across the questions — it always finishes on exactly its
+   real score, revealed question-by-question as you answer.
+   The backend does NOT enforce race size or one-run-per-racer —
+   both are checked here from the standings. Challenges this racer
+   created or joined are remembered on this device (per racer) for
+   the My Challenges list and the waiting-for-you badge. */
+var ONLINE_QUESTIONS = 14;
+var F1_POINTS = [25,18,15,12,10,8,6,4,2,1];
+var JOIN_LINK_BASE = "https://dianapulatova.github.io/brainprix/";
+var BP_LS_CHALLENGES = "brainprix_my_challenges_v1";
+var BP_LS_PENDING_CH = "brainprix_pending_challenge_v1";
+var BP_LS_PENDING_RUNS = "brainprix_pending_runs_v1";
+var BP_LS_ACTIVE = "brainprix_lastactive_v1";
+
+/* ---------- presence (green dot = active in the last 5 min) ---------- */
+function bpStampActive(name){
+  if(!name) return;
+  var m = bpLsGet(BP_LS_ACTIVE) || {};
+  m[String(name).toLowerCase()] = Date.now();
+  bpLsSet(BP_LS_ACTIVE, m);
+}
+function bpLastActiveTs(name){
+  var key = String(name || "").toLowerCase();
+  var m = bpLsGet(BP_LS_ACTIVE) || {};
+  if(m[key]) return m[key];
+  if(cloudRosterCache && cloudRosterCache.students){
+    for(var i=0;i<cloudRosterCache.students.length;i++){
+      var s = cloudRosterCache.students[i];
+      if(s.name && s.name.toLowerCase() === key && s.lastActive){
+        if(typeof s.lastActive === "number") return s.lastActive;
+        var t = Date.parse(s.lastActive); if(!isNaN(t)) return t;
+      }
+    }
+  }
+  var pr = findProfile(name);
+  if(pr && pr.prog && pr.prog.lastPlayed){ var t2 = Date.parse(pr.prog.lastPlayed); if(!isNaN(t2)) return t2; }
+  return 0;
+}
+function bpDot(name){
+  var t = bpLastActiveTs(name);
+  var on = !!t && (Date.now() - t < 5*60*1000);
+  return '<span class="pdot '+(on ? "on" : "off")+'" title="'+(on ? "Active in the last 5 minutes" : "Not active in the last 5 minutes")+'"></span>';
+}
+/* ---------- Founding Driver: the first account ever created ----------
+   Identified from the cloud roster (earliest createdAt; roster
+   order is signup order if a timestamp is missing). The badge is
+   permanent and shows next to that racer's name everywhere. */
+var bpFounderCache = null;
+function bpFounderName(){
+  if(bpFounderCache) return bpFounderCache;
+  if(!cloudRosterCache || !cloudRosterCache.students || !cloudRosterCache.students.length) return "";
+  var best = "", bestT = Infinity;
+  cloudRosterCache.students.forEach(function(s){
+    if(!s.createdAt) return;
+    var t = (typeof s.createdAt === "number") ? s.createdAt : Date.parse(s.createdAt);
+    if(!isNaN(t) && t < bestT){ bestT = t; best = s.name; }
+  });
+  if(!best) best = cloudRosterCache.students[0].name;
+  bpFounderCache = best;
+  return best;
+}
+function bpFounderBadge(name){
+  var f = bpFounderName();
+  if(f && String(name).toLowerCase() === f.toLowerCase())
+    return '<span class="founder-badge" title="Racer #1 — Founding Driver, the very first BrainPrix account">🏁 Racer #1 · Founding Driver</span>';
+  return "";
+}
+
+/* ---------- my-challenges registry (this device, per racer) ---------- */
+function bpChallengesReg(){ return bpLsGet(BP_LS_CHALLENGES) || {}; }
+function bpMyChallenges(){
+  if(!session.user) return [];
+  var reg = bpChallengesReg();
+  return (reg[session.user.name.toLowerCase()] || []).slice();
+}
+function bpRememberChallenge(entry){
+  if(!session.user || !entry || !entry.code) return;
+  var reg = bpChallengesReg();
+  var key = session.user.name.toLowerCase();
+  var list = reg[key] || [];
+  var ex = null;
+  list.forEach(function(e){ if(e.code === entry.code) ex = e; });
+  if(!ex){
+    ex = {code:entry.code, mode:entry.mode || "duel", creator:entry.creator || "",
+          at:Date.now(), seenRuns:-1, seenFinished:false, rematchOf:entry.rematchOf || ""};
+    list.unshift(ex);
+  } else {
+    if(entry.mode) ex.mode = entry.mode;
+    if(entry.creator) ex.creator = entry.creator;
+  }
+  reg[key] = list.slice(0, 24);
+  bpLsSet(BP_LS_CHALLENGES, reg);
+}
+function bpMarkChallengeSeen(code, runs, finished){
+  if(!session.user) return;
+  var reg = bpChallengesReg();
+  var list = reg[session.user.name.toLowerCase()] || [];
+  list.forEach(function(e){ if(e.code === code){ e.seenRuns = runs; e.seenFinished = !!finished; } });
+  bpLsSet(BP_LS_CHALLENGES, reg);
+}
+
+/* ---------- backend calls (token auto-heals via re-login) ---------- */
+function cloudChallenge(payload){
+  var pr = session.user;
+  if(!pr || pr.name === "Grown-up guest") return Promise.reject(new Error("guest"));
+  function attempt(){
+    var body = {};
+    Object.keys(payload).forEach(function(k){ body[k] = payload[k]; });
+    body.name = pr.name; body.token = cloudTokenFor(pr.name);
+    return cloudPost(body);
+  }
+  return attempt().then(function(res){
+    if(res && !res.ok && /Bad token/i.test(res.error || "")){
+      return cloudLogin(pr.name, pr.pass || "").then(function(lr){
+        if(!lr || !lr.ok) throw new Error("bad-token");
+        return attempt();
+      });
+    }
+    return res;
+  });
+}
+function bpChErrText(res){
+  if(res && res.error){
+    if(/not found/i.test(res.error)) return "Hmm — we couldn't find that code. Check the letters and try again!";
+    if(/Bad token/i.test(res.error)) return "The cloud forgot your login for a second — tap again!";
+    if(/Mode must be/i.test(res.error)) return "That race type didn't work — try again!";
+    return "The cloud said: " + res.error;
+  }
+  return "📴 No connection to the cloud. Check your internet and try again — nothing was lost.";
+}
+
+/* ---------- deterministic question sets (seeded regeneration) ---------- */
+function bpHashSeed(seed){
+  var s = String(seed), h = 2166136261;
+  for(var i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function bpSeededFn(seed){
+  var t = bpHashSeed(seed);
+  return function(){
+    t = (t + 0x6D2B79F5) >>> 0;
+    var r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function bpSetIdFor(grade, count){ return "bp1-g" + grade + "-mixed-" + count; }
+function bpParseSetId(id){
+  var m = /^bp1-g(\d+)-mixed-(\d+)$/.exec(String(id || ""));
+  return m ? {grade:parseInt(m[1],10), count:parseInt(m[2],10)} : {grade:6, count:14};
+}
+function buildSeededSet(questionSetId, seed){
+  var spec = bpParseSetId(questionSetId);
+  var orig = Math.random;
+  Math.random = bpSeededFn(seed);
+  try{ return buildSet("mixed", 2, spec.count, "steady", {grade:spec.grade, theme:"racing"}); }
+  finally{ Math.random = orig; }
+}
+
+/* ---------- standings helpers ---------- */
+function bpCap(mode){ return mode === "grandprix" ? 8 : 2; }
+function bpSortStandings(st){
+  return (st || []).slice().sort(function(a,b){
+    return (b.correct - a.correct) || ((a.timeSec || 0) - (b.timeSec || 0));
+  });
+}
+function bpFinished(mode, st){ return (st || []).length >= bpCap(mode); }
+function bpMyRun(st){
+  if(!session.user) return null;
+  var n = session.user.name.toLowerCase();
+  for(var i=0;i<(st || []).length;i++){ if(String(st[i].name).toLowerCase() === n) return st[i]; }
+  return null;
+}
+function bpPointsFor(rankIdx){ return F1_POINTS[rankIdx] || 0; }
+function bpFmtTime(sec){
+  sec = Math.max(0, Math.round(sec || 0));
+  return Math.floor(sec/60) + ":" + ("0"+(sec%60)).slice(-2);
+}
+function bpGhostSteps(ghostCorrect, total, revealed){
+  if(!total) return 0;
+  return Math.round(ghostCorrect * revealed / total);
+}
+function bpDefaultCar(name){
+  var h = bpHashSeed(name || "?");
+  var v = CAR_VARIANTS[h % CAR_VARIANTS.length];
+  return {variant:v.id, body:v.body, accent:v.accent, rim:v.rim};
+}
+function bpCarFor(name){
+  var pr = findProfile(name);
+  if(pr && pr.avatarCar) return pr.avatarCar;
+  if(cloudRosterCache && cloudRosterCache.students){
+    for(var i=0;i<cloudRosterCache.students.length;i++){
+      var s = cloudRosterCache.students[i];
+      if(s.name && s.name.toLowerCase() === String(name).toLowerCase() && s.avatarCar) return s.avatarCar;
+    }
+  }
+  return bpDefaultCar(name);
+}
+/* Pay out what a standings table says this racer has earned:
+   Grand Prix season points (delta-synced, so re-opening standings
+   never double-pays and a rank change adjusts the total), plus the
+   one-time win bonus + daily win when a finished race puts this
+   racer on top. Idempotent per challenge code. */
+function bpSettleChallenge(code, mode, standings){
+  var pr = session.user;
+  if(!pr || pr.name === "Grown-up guest" || !pr.prog) return;
+  var st = bpSortStandings(standings);
+  var myIdx = -1;
+  st.forEach(function(e, i){ if(e.name.toLowerCase() === pr.name.toLowerCase()) myIdx = i; });
+  if(myIdx < 0) return;
+  var changed = false;
+  if(mode === "grandprix"){
+    if(!pr.prog.season) pr.prog.season = {points:0};
+    if(!pr.prog.seasonCounted) pr.prog.seasonCounted = {};
+    var pts = (st[myIdx].points != null) ? st[myIdx].points : bpPointsFor(myIdx);
+    var prev = pr.prog.seasonCounted[code] || 0;
+    if(pts !== prev){
+      pr.prog.season.points = Math.max(0, (pr.prog.season.points || 0) + (pts - prev));
+      pr.prog.seasonCounted[code] = pts;
+      changed = true;
+    }
+  }
+  if(bpFinished(mode, st) && myIdx === 0){
+    if(!pr.prog.winsCounted) pr.prog.winsCounted = {};
+    if(!pr.prog.winsCounted[code]){
+      pr.prog.winsCounted[code] = true;
+      bpDailyWin(pr);
+      awardXP(pr, 25);
+      pr.prog.coins += 10;
+      changed = true;
+    }
+  }
+  if(changed){ saveNote(); if(cloudEnabled()) cloudSaveProfile(pr); renderStats(); }
+}
+
+/* ---------- offline run queue ---------- */
+function bpQueuePendingRun(run){
+  var q = bpLsGet(BP_LS_PENDING_RUNS) || [];
+  q.push(run);
+  bpLsSet(BP_LS_PENDING_RUNS, q);
+}
+function bpFlushPendingRuns(){
+  if(!cloudOnline() || !session.user || session.user.name === "Grown-up guest") return;
+  var q = bpLsGet(BP_LS_PENDING_RUNS) || [];
+  var mine = q.filter(function(r){ return r.name === session.user.name; });
+  if(!mine.length) return;
+  var chain = Promise.resolve();
+  mine.forEach(function(r){
+    chain = chain.then(function(){
+      return cloudChallenge({action:"submitRun", code:r.code, correct:r.correct, timeSec:r.timeSec, answers:r.answers})
+        .then(function(res){
+          if(res && res.ok){
+            var qq = bpLsGet(BP_LS_PENDING_RUNS) || [];
+            bpLsSet(BP_LS_PENDING_RUNS, qq.filter(function(x){ return !(x.name === r.name && x.code === r.code); }));
+          }
+        }).catch(function(){});
+    });
+  });
+}
+
+/* ---------- copy helpers ---------- */
+function bpCopyFallback(text){
+  var ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); }catch(e){}
+  document.body.removeChild(ta);
+}
+function bpCopyText(text, btn){
+  function done(){
+    if(btn){ var o = btn.textContent; btn.textContent = "✔ Copied!"; setTimeout(function(){ btn.textContent = o; }, 1600); }
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(function(){ bpCopyFallback(text); done(); });
+  } else { bpCopyFallback(text); done(); }
+}
+function bpJoinLink(code){ return JOIN_LINK_BASE + "?challenge=" + code; }
+
+/* ---------- create a challenge (creator races immediately) ---------- */
+function bpCreateChallenge(mode){
+  bpAudio();
+  var cm = $("online-create-msg");
+  if(!session.user || session.user.name === "Grown-up guest"){ msg(cm, "Sign in as a racer first — grown-up guests can watch, but racers race!"); return; }
+  if(!cloudEnabled()){ msg(cm, "📴 Online races need the BrainPrix Cloud, which isn't connected on this device yet."); return; }
+  if(navigator.onLine === false){ msg(cm, "📴 You're offline right now. Online races need the cloud — try again when you're back online!"); return; }
+  var b1 = $("btn-create-duel"), b2 = $("btn-create-gp");
+  if(b1) b1.disabled = true; if(b2) b2.disabled = true;
+  msg(cm, "☁️ Creating your race…", true);
+  var qsid = bpSetIdFor(session.user.grade || 6, ONLINE_QUESTIONS);
+  cloudChallenge({action:"createChallenge", mode:mode, questionSetId:qsid}).then(function(res){
+    if(b1) b1.disabled = false; if(b2) b2.disabled = false;
+    if(res && res.ok && res.code){
+      bpRememberChallenge({code:res.code, mode:res.mode || mode, creator:session.user.name});
+      startOnlineRace({code:res.code, mode:res.mode || mode, creator:session.user.name,
+        questionSetId:res.questionSetId || qsid, seed:res.seed, standings:[]});
+    } else msg(cm, bpChErrText(res));
+  }).catch(function(){ if(b1) b1.disabled = false; if(b2) b2.disabled = false; msg(cm, bpChErrText(null)); });
+}
+
+/* ---------- join a challenge by code ---------- */
+function bpJoinLookup(codeRaw){
+  var code = String(codeRaw || "").trim().toUpperCase();
+  var jm = $("join-msg");
+  if(!session.user || session.user.name === "Grown-up guest"){ msg(jm, "Sign in as a racer first — grown-up guests can watch, but racers race!"); return; }
+  if(code.length < 4){ msg(jm, "Type the race code first — it's the short code your friend sent you."); return; }
+  if(!cloudEnabled()){ msg(jm, "📴 Online races need the BrainPrix Cloud, which isn't connected on this device yet."); return; }
+  msg(jm, "☁️ Looking up code " + esc(code) + "…", true);
+  var pv = $("join-preview"); if(pv) pv.classList.add("hidden");
+  cloudChallenge({action:"joinChallenge", code:code}).then(function(res){
+    if(!res || !res.ok){ msg(jm, bpChErrText(res)); return; }
+    msg(jm, "");
+    bpRememberChallenge({code:res.code, mode:res.mode, creator:res.creator});
+    renderJoinPreview(res);
+    renderMyChallenges();
+  }).catch(function(){ msg(jm, bpChErrText(null)); });
+}
+function renderJoinPreview(ch){
+  var box = $("join-preview"); if(!box) return;
+  var st = bpSortStandings(ch.standings || []);
+  var spec = bpParseSetId(ch.questionSetId);
+  var mine = bpMyRun(st);
+  var fin = bpFinished(ch.mode, st);
+  bpMarkChallengeSeen(ch.code, st.length, fin);
+  var html = '<div style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:6px">';
+  html += '<p style="margin:0;font-weight:800;font-size:18px">' + (ch.mode === "grandprix" ? "🏆 Grand Prix" : "⚔️ Duel") + ' · Grade ' + spec.grade + ' · ' + spec.count + ' questions</p>';
+  html += '<p style="margin:6px 0 0;font-weight:600">Created by ' + bpDot(ch.creator) + '<b>' + esc(ch.creator) + '</b>' + bpFounderBadge(ch.creator) + '</p>';
+  if(st.length){
+    html += '<p style="margin:10px 0 0;font-weight:800">Already raced:</p>' + st.map(function(e){
+      return '<p style="margin:3px 0;font-weight:600">' + bpDot(e.name) + esc(e.name) + bpFounderBadge(e.name) + ' — ✅ ' + e.correct + ' right · ⏱️ ' + bpFmtTime(e.timeSec) + '</p>';
+    }).join("");
+  } else {
+    html += '<p style="margin:10px 0 0;font-weight:600">Nobody has raced yet — you could set the ghost time!</p>';
+  }
+  if(mine){
+    html += '<div class="ok" style="margin-top:12px">✅ You already raced this challenge — one run each, that\'s the rule!</div>' +
+      '<div class="mt"><button class="btn" id="jp-standings" style="width:100%">See the standings 🏆</button></div>';
+  } else if(fin){
+    html += '<div class="err" style="margin-top:12px">🏁 This race is FULL — all ' + bpCap(ch.mode) + ' spots are taken!</div>' +
+      '<div class="mt"><button class="btn ghost" id="jp-standings" style="width:100%">See the final standings 🏆</button></div>';
+  } else {
+    html += '<div class="mt"><button class="btn" id="jp-race" style="width:100%;padding:16px;font-size:19px">Race it now! 🏎️💨</button></div>';
+  }
+  html += '</div>';
+  box.innerHTML = html;
+  box.classList.remove("hidden");
+  var sb = $("jp-standings");
+  if(sb) sb.addEventListener("click", function(){
+    renderOnlineResult(ch.code, {standings:st, mode:ch.mode, creator:ch.creator, questionSetId:ch.questionSetId});
+  });
+  var rb = $("jp-race");
+  if(rb) rb.addEventListener("click", function(){
+    bpAudio();
+    startOnlineRace({code:ch.code, mode:ch.mode, creator:ch.creator, questionSetId:ch.questionSetId, seed:ch.seed, standings:st});
+  });
+}
+
+/* ---------- the online race itself ---------- */
+var online = null;
+function onlineStopTimer(){ if(online && online.timer){ clearInterval(online.timer); online.timer = null; } }
+function startOnlineRace(ch){
+  if(!session.user) return;
+  var spec = bpParseSetId(ch.questionSetId);
+  var set = buildSeededSet(ch.questionSetId, ch.seed);
+  var ghosts = bpSortStandings(ch.standings || [])
+    .filter(function(e){ return e.name.toLowerCase() !== session.user.name.toLowerCase(); })
+    .map(function(e){ return {name:e.name, correct:e.correct || 0, car:bpCarFor(e.name)}; });
+  online = { code:ch.code, mode:ch.mode, creator:ch.creator, questionSetId:ch.questionSetId, seed:ch.seed,
+    set:set, idx:0, correct:0, answers:[], ghosts:ghosts, seconds:0, timer:null, answered:false, streak:0, revealed:0 };
+  document.body.setAttribute("data-junior", spec.grade <= 3 ? String(spec.grade) : "");
+  duelShowOnly("online-race");
+  bpStampActive(session.user.name);
+  online.timer = setInterval(function(){
+    if(!online) return;
+    online.seconds++;
+    var t = $("online-clock"); if(t) t.textContent = "⏱️ " + bpFmtTime(online.seconds);
+  }, 1000);
+  renderOnlineTrack();
+  renderOnlineQuestion();
+  window.scrollTo(0,0);
+}
+function renderOnlineTrack(){
+  if(!online || !session.user) return;
+  var total = online.set.length;
+  var html = '<div class="duel-lane-row"><span class="duel-lane-name" style="color:var(--red)">'+esc(session.user.name)+'</span>' +
+    '<div class="duel-lane"><span class="duel-car" style="left:'+Math.round(online.correct/total*80)+'%">'+carSVG(session.user.avatarCar)+'</span><span class="duel-finish">🏁</span></div>' +
+    '<span class="chip">✅ <b>'+online.correct+'</b></span><span class="chip timerpill" id="online-clock">⏱️ '+bpFmtTime(online.seconds)+'</span></div>';
+  online.ghosts.forEach(function(g){
+    var steps = bpGhostSteps(g.correct, total, online.revealed);
+    html += '<div class="duel-lane-row"><span class="duel-lane-name">👻 '+esc(g.name)+'</span>' +
+      '<div class="duel-lane"><span class="duel-car ghostcar" style="left:'+Math.round(steps/total*80)+'%">'+carSVG(g.car)+'</span><span class="duel-finish">🏁</span></div>' +
+      '<span class="chip">✅ <b>'+steps+'</b>/'+g.correct+'</span></div>';
+  });
+  $("online-track").innerHTML = html;
+}
+function renderOnlineQuestion(){
+  if(!online) return;
+  var q = online.set[online.idx];
+  online.answered = false;
+  var qc = $("duel-qcount");
+  qc.textContent = "Question " + (online.idx+1) + " of " + online.set.length;
+  qc.classList.remove("hidden");
+  var html = '<div class="qskill">'+esc(q.skill)+'</div>';
+  if(q.passage) html += '<div class="passage">'+esc(q.passage)+'</div>';
+  html += '<div class="qtext">'+esc(q.q)+'</div><div class="choices">';
+  shuffle(q.c.map(function(_, ci){ return ci; })).forEach(function(ci){
+    html += '<button class="choice" data-och="'+ci+'">'+esc(q.c[ci])+'</button>';
+  });
+  html += '</div>';
+  $("online-qcard").innerHTML = html;
+  $("online-fb").innerHTML = "";
+  Array.prototype.forEach.call(document.querySelectorAll("[data-och]"), function(b){
+    b.addEventListener("click", function(){ onlineAnswer(parseInt(b.getAttribute("data-och"),10), b); });
+  });
+}
+function onlineAnswer(ci, btn){
+  if(!online || online.answered) return;
+  online.answered = true;
+  var q = online.set[online.idx];
+  var right = (ci === q.a);
+  online.answers.push(right);
+  if(right){ online.correct++; online.streak++; } else { online.streak = 0; }
+  var p = P();
+  if(p){
+    if(!p.skills[q.skill]) p.skills[q.skill] = {right:0, total:0};
+    p.skills[q.skill].total++; p.quests.answered++;
+    if(right) p.skills[q.skill].right++;
+    else if(!p.missed.some(function(m){ return m.q === q.q; })) p.missed.push(q);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#online-qcard .choice"), function(b){
+    b.disabled = true;
+    var bi = parseInt(b.getAttribute("data-och"),10);
+    if(bi === q.a) b.classList.add("right");
+    else if(b === btn && !right) b.classList.add("wrong");
+  });
+  if(right) sfxCelebrate(online.streak >= 3 ? 1 : 0); else sfxTryAgain();
+  online.revealed = online.idx + 1;
+  renderOnlineTrack();
+  var last = online.idx === online.set.length - 1;
+  $("online-fb").innerHTML = '<div class="feedback '+(right ? "good" : "bad")+'">' +
+    (right ? '✅ <b>Correct!</b> ' : '💪 <b>'+esc(tryAgainMsg())+'</b> The right answer is highlighted in green. ') + esc(q.ex) +
+    '<div class="mt"><button class="btn" id="online-next">'+(last ? "Finish the race 🏁" : "Next question →")+'</button></div></div>';
+  $("online-next").addEventListener("click", function(){
+    if(last){ finishOnlineRace(); return; }
+    online.idx++;
+    renderOnlineQuestion();
+    window.scrollTo(0,0);
+  });
+  saveNote();
+}
+function finishOnlineRace(){
+  if(!online) return;
+  onlineStopTimer();
+  var pr = session.user;
+  var xp = online.correct * 10, coins = online.correct * 4;
+  if(pr && pr.prog){
+    awardXP(pr, xp);
+    pr.prog.coins += coins;
+    pr.prog.lastPlayed = new Date().toDateString();
+    renderStats(); saveNote();
+    if(cloudEnabled()) cloudSaveProfile(pr);
+  }
+  var run = { name: pr ? pr.name : "", code: online.code, correct: online.correct,
+              timeSec: online.seconds, answers: online.answers.slice() };
+  var meta = { mode: online.mode, creator: online.creator, questionSetId: online.questionSetId,
+               totalQ: online.set.length, myCorrect: online.correct };
+  online = null;
+  duelShowOnly("online-result");
+  $("online-result").innerHTML = '<div class="card qcard center"><p style="font-weight:700;font-size:18px">☁️ Sending your run to the cloud…</p></div>';
+  cloudChallenge({action:"submitRun", code:run.code, correct:run.correct, timeSec:run.timeSec, answers:run.answers}).then(function(res){
+    if(res && res.ok){
+      renderOnlineResult(run.code, {standings:(res.standings || null), mode:meta.mode, creator:meta.creator,
+        questionSetId:meta.questionSetId, justRaced:true, myCorrect:meta.myCorrect, totalQ:meta.totalQ});
+    } else {
+      bpQueuePendingRun(run);
+      renderOnlineResult(run.code, {offline:true, runQueued:true, mode:meta.mode, creator:meta.creator,
+        questionSetId:meta.questionSetId, myCorrect:meta.myCorrect, totalQ:meta.totalQ});
+    }
+  }).catch(function(){
+    bpQueuePendingRun(run);
+    renderOnlineResult(run.code, {offline:true, runQueued:true, mode:meta.mode, creator:meta.creator,
+      questionSetId:meta.questionSetId, myCorrect:meta.myCorrect, totalQ:meta.totalQ});
+  });
+}
+
+/* ---------- results / standings screen ---------- */
+function renderOnlineResult(code, opts){
+  opts = opts || {};
+  duelShowOnly("online-result");
+  var box = $("online-result");
+  function drawOffline(){
+    box.innerHTML = '<div class="card qcard center"><div class="win-big">🏁</div>' +
+      '<h2 style="font-size:29px;margin:6px 0">Race saved!</h2>' +
+      (opts.myCorrect != null ? '<p style="font-size:18px;font-weight:600">You got <b>'+opts.myCorrect+' / '+(opts.totalQ || ONLINE_QUESTIONS)+'</b> right.</p>' : '') +
+      '<p style="font-weight:600">📴 You\'re offline, so the standings can\'t load right now. ' +
+      (opts.runQueued ? 'Your run is saved on this device and will be sent to the cloud automatically when you\'re back online.' : 'Open My Challenges when you\'re back online to see who won.') + '</p>' +
+      '<p style="font-weight:700;margin-top:14px">Race code:</p><div class="big-code">'+esc(code)+'</div>' +
+      '<div class="rowflex" style="justify-content:center;margin-top:14px"><button class="btn" id="ores-tolist">← My Challenges</button><button class="btn ghost" id="ores-tomap">Back to track map 🗺️</button></div></div>';
+    $("ores-tolist").addEventListener("click", showOnlinePanel);
+    $("ores-tomap").addEventListener("click", exitDuel);
+  }
+  function draw(st, ch){
+    var mode = (ch && ch.mode) || opts.mode || "duel";
+    var qsid = (ch && ch.questionSetId) || opts.questionSetId || "";
+    var sorted = bpSortStandings(st);
+    var fin = bpFinished(mode, sorted);
+    bpSettleChallenge(code, mode, sorted);
+    bpMarkChallengeSeen(code, sorted.length, fin);
+    bpCheckWaiting();
+    var me = session.user;
+    var myIdx = -1;
+    sorted.forEach(function(e, i){ if(me && e.name.toLowerCase() === me.name.toLowerCase()) myIdx = i; });
+    var myRun = myIdx >= 0 ? sorted[myIdx] : null;
+    var headline = "🏁 Race standings", sub = "", trophy = "🏁";
+    var deadHeat = fin && sorted.length >= 2 && sorted[0].correct === sorted[1].correct && (sorted[0].timeSec || 0) === (sorted[1].timeSec || 0);
+    if(deadHeat && myIdx >= 0 && myIdx <= 1){
+      trophy = "🤝"; headline = "Dead heat — rematch decides it!";
+      sub = "You and " + esc(sorted[myIdx === 0 ? 1 : 0].name) + " finished locked together on " + sorted[0].correct + " right answers and the exact same time. There HAS to be a rematch!";
+    } else if(mode === "duel" && fin && myIdx === 0){
+      var rv = sorted[1], mg = sorted[0].correct - sorted[1].correct;
+      trophy = "🏆";
+      if(mg <= 1){ headline = "📸 PHOTO FINISH — you take it!"; sub = "You beat " + esc(rv.name) + " by a whisker: " + sorted[0].correct + " to " + sorted[1].correct + ". Legendary!"; }
+      else if(mg >= 5){ headline = "🏆 Total domination!"; sub = "You crushed it — " + sorted[0].correct + " to " + sorted[1].correct + " against " + esc(rv.name) + "."; }
+      else { headline = "🏆 You win the duel!"; sub = sorted[0].correct + " to " + sorted[1].correct + " against " + esc(rv.name) + ". Champion stuff!"; }
+    } else if(mode === "duel" && fin && myIdx === 1){
+      var wv = sorted[0], mg2 = sorted[0].correct - sorted[1].correct;
+      if(mg2 <= 1){ trophy = "📸"; headline = "📸 PHOTO FINISH!"; sub = esc(wv.name) + " edges it " + sorted[0].correct + " to " + sorted[1].correct + " — ONE question in it. The rematch has your name on it!"; }
+      else if(mg2 >= 5){ trophy = "🏆"; headline = "🏆 Total domination by " + esc(wv.name); sub = sorted[0].correct + " to " + sorted[1].correct + ". Ouch. Only a Revenge Rematch fixes this."; }
+      else { trophy = "🏁"; headline = esc(wv.name) + " wins this one"; sub = sorted[0].correct + " to " + sorted[1].correct + " — close enough that a rematch could flip it!"; }
+    } else if(mode === "duel" && !fin){
+      trophy = "🏁"; headline = myRun ? "🏁 Your run is in!" : "⚔️ Duel standings";
+      sub = myRun ? "Now your friend races YOUR ghost. Send them the code and wait for the photo finish…" : "One racer is in — one more run decides this duel!";
+    } else if(mode === "grandprix"){
+      if(fin && myIdx === 0){
+        trophy = "🏆";
+        var mgp = sorted.length > 1 ? sorted[0].correct - sorted[1].correct : 0;
+        if(mgp <= 1){ headline = "📸 PHOTO FINISH — you win the Grand Prix!"; sub = "Top of the table by a whisker, and the winner's season points are yours!"; }
+        else if(mgp >= 5){ headline = "🏆 Total domination!"; sub = "Nobody got near you. The championship is officially scared."; }
+        else { headline = "🏆 You win the Grand Prix!"; sub = "Top of the table — winner's points banked into your Season Standings!"; }
+      } else if(fin){
+        trophy = "🏆"; headline = "🏆 Grand Prix complete!";
+        sub = myIdx >= 0 ? "You finished #" + (myIdx+1) + " and banked " + ((myRun.points != null) ? myRun.points : bpPointsFor(myIdx)) + " season points." : "The table is final — check the points below.";
+      } else {
+        trophy = "🏁"; headline = myRun ? "🏁 Your Grand Prix run is in!" : "🏆 Grand Prix standings";
+        sub = "Waiting for " + (bpCap(mode) - sorted.length) + " more racer" + ((bpCap(mode) - sorted.length) === 1 ? "" : "s") + " — points can still move!";
+      }
+    }
+    var html = '<div class="card qcard center">';
+    html += '<div class="win-big">' + trophy + '</div><h2 style="font-size:30px;margin:6px 0">' + headline + '</h2>';
+    if(sub) html += '<p style="font-size:17px;font-weight:600">' + sub + '</p>';
+    if(opts.justRaced && myRun){
+      html += '<p style="font-size:16px;font-weight:600">Rewards: <b>+' + (myRun.correct * 10 + ((fin && myIdx === 0) ? 25 : 0)) + ' XP</b> · <b>+' + (myRun.correct * 4 + ((fin && myIdx === 0) ? 10 : 0)) + ' 🪙</b> added to your profile</p>';
+    }
+    html += '<p style="font-weight:700;margin:16px 0 0">Send this code to your friend — they enter it on their phone:</p>';
+    html += '<div class="big-code">' + esc(code) + '</div>';
+    html += '<div class="rowflex" style="justify-content:center"><button class="btn small" id="ores-copy-code">📋 Copy code</button><button class="btn small dark" id="ores-copy-link">🔗 Copy join link</button></div>';
+    html += '<p class="mut" style="font-weight:600;font-size:14px">The join link opens this exact race for them — no typing needed.</p>';
+    if(sorted.length){
+      html += '<div style="text-align:left;max-width:540px;margin:16px auto 0;overflow-x:auto"><table class="lb"><thead><tr><th>#</th><th>Racer</th><th>✅ Right</th><th>⏱️ Time</th>' + (mode === "grandprix" ? '<th>Points</th>' : '') + '</tr></thead><tbody>';
+      sorted.forEach(function(e, i){
+        var pts = (e.points != null) ? e.points : bpPointsFor(i);
+        html += '<tr class="' + (me && e.name.toLowerCase() === me.name.toLowerCase() ? 'me' : '') + '"><td>' + (i+1) + '</td><td>' + bpDot(e.name) + esc(e.name) + bpFounderBadge(e.name) + (me && e.name.toLowerCase() === me.name.toLowerCase() ? ' (you)' : '') + '</td><td>' + e.correct + '</td><td>' + bpFmtTime(e.timeSec) + '</td>' + (mode === "grandprix" ? '<td><b>' + pts + '</b></td>' : '') + '</tr>';
+      });
+      html += '</tbody></table></div>';
+    }
+    if(!fin) html += '<p style="font-weight:700;margin-top:12px">⏳ Waiting for ' + (bpCap(mode) - sorted.length) + ' more racer' + ((bpCap(mode) - sorted.length) === 1 ? '' : 's') + ' — the final result can still change!</p>';
+    html += '<div style="max-width:540px;margin:20px auto 0"><button class="btn btn-mega" id="ores-rematch">🥊 REVENGE REMATCH — race it again!</button></div>';
+    html += '<div class="rowflex" style="justify-content:center;margin-top:12px"><button class="btn ghost" id="ores-tolist">← My Challenges</button><button class="btn ghost" id="ores-tomap">Back to track map 🗺️</button></div>';
+    html += '</div>';
+    box.innerHTML = html;
+    $("ores-copy-code").addEventListener("click", function(){ bpCopyText(code, this); });
+    $("ores-copy-link").addEventListener("click", function(){ bpCopyText(bpJoinLink(code), this); });
+    $("ores-rematch").addEventListener("click", function(){ bpRematch(mode, qsid, code); });
+    $("ores-tolist").addEventListener("click", showOnlinePanel);
+    $("ores-tomap").addEventListener("click", exitDuel);
+    if(opts.justRaced){
+      if(fin && myIdx === 0){ sfxVictory(); sfxReward(); }
+      else if(myRun && myRun.correct > 0){ sfxCelebrate(1); }
+    }
+    window.scrollTo(0,0);
+  }
+  if(opts.offline){ drawOffline(); return; }
+  if(opts.standings){ draw(opts.standings, {mode:opts.mode, creator:opts.creator, questionSetId:opts.questionSetId}); return; }
+  box.innerHTML = '<div class="card qcard center"><p style="font-weight:700;font-size:18px">☁️ Loading the standings…</p></div>';
+  cloudChallenge({action:"challengeStandings", code:code}).then(function(res){
+    if(res && res.ok) draw(res.standings || [], res);
+    else drawOffline();
+  }).catch(drawOffline);
+}
+/* Revenge Rematch: one tap creates a FRESH challenge on the same
+   track (same question set spec, brand-new seed + code) and the
+   creator races it immediately — the new code is the invite. */
+function bpRematch(mode, questionSetId, oldCode){
+  bpAudio();
+  var btn = $("ores-rematch");
+  if(btn){ btn.disabled = true; btn.textContent = "☁️ Setting up the rematch…"; }
+  function fail(){
+    if(btn){ btn.disabled = false; btn.textContent = "🥊 REVENGE REMATCH — race it again!"; }
+    msg($("app-msg"), "📴 The rematch couldn't start — check your connection and try again. The old race is untouched.", false);
+    window.scrollTo(0,0);
+  }
+  cloudChallenge({action:"createChallenge", mode:mode,
+    questionSetId: questionSetId || bpSetIdFor(session.user.grade || 6, ONLINE_QUESTIONS)}).then(function(res){
+    if(res && res.ok && res.code){
+      bpRememberChallenge({code:res.code, mode:res.mode || mode, creator:session.user.name, rematchOf:oldCode});
+      startOnlineRace({code:res.code, mode:res.mode || mode, creator:session.user.name,
+        questionSetId:res.questionSetId || questionSetId, seed:res.seed, standings:[]});
+    } else fail();
+  }).catch(fail);
+}
+
+/* ---------- My Challenges list ---------- */
+function renderMyChallenges(){
+  var box = $("my-challenges"); if(!box) return;
+  var list = bpMyChallenges();
+  if(!list.length){
+    box.innerHTML = '<p class="mut" style="font-weight:600">No challenges yet — create one above, or join a friend\'s with their code!</p>';
+    return;
+  }
+  box.innerHTML = list.map(function(e, i){
+    return '<button class="champ-row" data-champ="'+i+'"><span class="champ-code">'+esc(e.code)+'</span>' +
+      '<span><b>'+(e.mode === "grandprix" ? "🏆 Grand Prix" : "⚔️ Duel")+'</b><br>' +
+      '<span class="mut" style="font-weight:600;font-size:14px">by '+esc(e.creator || "?")+' · <span data-champ-status="'+i+'">checking…</span></span></span>' +
+      '<span style="margin-left:auto;font-weight:800">→</span></button>';
+  }).join("");
+  Array.prototype.forEach.call(box.querySelectorAll("[data-champ]"), function(b){
+    b.addEventListener("click", function(){ bpOpenChallenge(list[parseInt(b.getAttribute("data-champ"),10)]); });
+  });
+  list.forEach(function(e, i){
+    cloudChallenge({action:"challengeStandings", code:e.code}).then(function(res){
+      var el = box.querySelector('[data-champ-status="'+i+'"]');
+      if(res && res.ok){
+        var st = res.standings || [];
+        var fin = bpFinished(res.mode || e.mode, st);
+        e._standings = st; e._mode = res.mode || e.mode; e._creator = res.creator;
+        e._qsid = res.questionSetId; e._seed = res.seed;
+        if(el) el.textContent = fin ? "finished 🏁" : ("waiting — " + st.length + " of " + bpCap(res.mode || e.mode) + " racers in");
+      } else if(el) el.textContent = "tap to open";
+    }).catch(function(){
+      var el = box.querySelector('[data-champ-status="'+i+'"]');
+      if(el) el.textContent = "tap to open";
+    });
+  });
+}
+function bpOpenChallenge(e){
+  if(!e) return;
+  function decide(ch){
+    var st = bpSortStandings(ch.standings || []);
+    bpRememberChallenge({code:ch.code || e.code, mode:ch.mode || e.mode, creator:ch.creator || e.creator});
+    if(bpMyRun(st) || bpFinished(ch.mode || e.mode, st)){
+      renderOnlineResult(ch.code || e.code, {standings:st, mode:ch.mode || e.mode, creator:ch.creator || e.creator, questionSetId:ch.questionSetId || e._qsid});
+    } else {
+      showOnlinePanel();
+      renderJoinPreview({code:ch.code || e.code, mode:ch.mode || e.mode, creator:ch.creator || e.creator,
+        questionSetId:ch.questionSetId || e._qsid, seed:(ch.seed != null ? ch.seed : e._seed), standings:st});
+    }
+  }
+  if(e._standings && e._qsid){
+    decide({code:e.code, mode:e._mode, creator:e._creator, questionSetId:e._qsid, seed:e._seed, standings:e._standings});
+    return;
+  }
+  cloudChallenge({action:"joinChallenge", code:e.code}).then(function(res){
+    if(res && res.ok) decide(res);
+    else msg($("app-msg"), bpChErrText(res), false);
+  }).catch(function(){ msg($("app-msg"), bpChErrText(null), false); });
+}
+
+/* ---------- waiting-for-you badge on the Race a Friend button ---------- */
+var bpWaitingBusy = false;
+function bpCheckWaiting(){
+  var badge = $("duel-badge"); if(!badge) return;
+  if(!session.user || session.user.name === "Grown-up guest" || !cloudOnline()){
+    badge.classList.add("hidden");
+    return;
+  }
+  var list = bpMyChallenges();
+  if(!list.length){ badge.classList.add("hidden"); return; }
+  if(bpWaitingBusy) return;
+  bpWaitingBusy = true;
+  var attention = 0;
+  var chain = Promise.resolve();
+  list.slice(0, 8).forEach(function(e){
+    chain = chain.then(function(){
+      return cloudChallenge({action:"challengeStandings", code:e.code}).then(function(res){
+        if(res && res.ok){
+          var st = res.standings || [];
+          var fin = bpFinished(res.mode || e.mode, st);
+          var newRuns = e.seenRuns >= 0 && st.length > e.seenRuns;
+          var newlyFinished = fin && !e.seenFinished && e.seenRuns >= 0;
+          var rematchWaiting = !!e.rematchOf && e.seenRuns === -1 && !bpMyRun(st);
+          if(newRuns || newlyFinished || rematchWaiting) attention++;
+        }
+      }).catch(function(){});
+    });
+  });
+  chain.then(function(){
+    bpWaitingBusy = false;
+    if(attention > 0){ badge.textContent = "🔔 " + attention + " waiting for you!"; badge.classList.remove("hidden"); }
+    else badge.classList.add("hidden");
+  });
+}
+
+/* ---------- shareable join link (?challenge=CODE) ---------- */
+var bpPendingChallenge = bpLsGet(BP_LS_PENDING_CH) || "";
+(function(){
+  try{
+    var m = /[?&]challenge=([A-Za-z0-9]{4,10})/.exec(window.location.search || "");
+    if(m){ bpPendingChallenge = m[1].toUpperCase(); bpLsSet(BP_LS_PENDING_CH, bpPendingChallenge); }
+    if(/[?&]challenge=/.test(window.location.search || "") && window.history && window.history.replaceState){
+      window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+    }
+  }catch(e){}
+})();
+var bpPendingTries = 0;
+function bpHandlePendingChallenge(){
+  if(!bpPendingChallenge) return;
+  if(!session.user || session.user.name === "Grown-up guest") return; /* enterApp calls us again after a racer signs in */
+  var quizView = $("view-quiz");
+  var busy = !session.user.prog.placementDone || (quizView && !quizView.classList.contains("hidden"));
+  if(busy){ /* Placement Lap first — check again in a moment */
+    if(bpPendingTries++ < 40) setTimeout(bpHandlePendingChallenge, 1500);
+    return;
+  }
+  var code = bpPendingChallenge;
+  bpPendingChallenge = "";
+  bpLsDel(BP_LS_PENDING_CH);
+  openDuel();
+  showOnlinePanel();
+  $("join-code").value = code;
+  msg($("app-msg"), "🏁 A friend challenged you! Their code is loaded below — check the race and tap “Race it now!”", true);
+  bpJoinLookup(code);
+}
+
+/* ---------- wiring ---------- */
+$("btn-mode-online").addEventListener("click", function(){ bpAudio(); showOnlinePanel(); });
+$("btn-mode-local").addEventListener("click", function(){ bpAudio(); showLocalSetup(); });
+$("btn-create-duel").addEventListener("click", function(){ bpCreateChallenge("duel"); });
+$("btn-create-gp").addEventListener("click", function(){ bpCreateChallenge("grandprix"); });
+$("btn-join-go").addEventListener("click", function(){ bpAudio(); bpJoinLookup($("join-code").value); });
+$("join-code").addEventListener("keydown", function(e){ if(e.key === "Enter") $("btn-join-go").click(); });
+$("join-code").addEventListener("input", function(){ this.value = this.value.toUpperCase(); });
+var bpTestSoundBtn = $("btn-test-sound");
+if(bpTestSoundBtn) bpTestSoundBtn.addEventListener("click", function(){
+  if(!bpSoundOn){
+    msg($("app-msg"), "🔇 Sound is muted right now — tap “🔊 Sound on” in the top bar, then try the test again.", false);
+    window.scrollTo(0,0);
+    return;
+  }
+  bpAudio();
+  sfxEngineStart();
+  msg($("app-msg"), "🔊 Vroom! If you heard the engine start and rev, your sound is working. Still silent? Check the phone's silent switch and volume.", true);
+});
+
 $("btn-duel").addEventListener("click", openDuel);
-$("btn-duel-back").addEventListener("click", exitDuel);
+$("btn-duel-back").addEventListener("click", bpDuelBack);
 </script>
 </body>
 </html>
