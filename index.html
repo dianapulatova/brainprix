@@ -4,7 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" href="data:," />
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#101216" />
+<meta name="apple-mobile-web-app-title" content="BrainPrix" />
 <title>BrainPrix</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,7 +19,7 @@
   --red:#e63329; --red-dark:#b91f18; --red-soft:rgba(230,51,41,.10);
   --bg:#f2f3f6; --bg2:#e8eaef; --surface:#ffffff; --surface2:#f6f7f9;
   --ink:#17181c; --ink2:#5a5e68; --line:#dfe1e8;
-  --track:#26282f; --gold:#f5a623; --green:#1d9e62; --blue:#2470d8;
+  --track:#26282f; --gold:#f5a623; --green:#1d9e62; --blue:#2470d8; --blue-soft:rgba(36,112,216,.10);
   --shadow:0 10px 28px rgba(20,22,30,.10);
   --bottom-pad:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
 }
@@ -54,7 +59,7 @@ button,[role="button"],select,input:not([type="checkbox"]){min-height:44px}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px}
 .chip b{color:var(--red)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
-input[type="text"],input[type="password"],input[type="number"],select{
+input[type="text"],input[type="password"],input[type="number"],input[type="email"],select{
   width:100%;border:2px solid var(--line);border-radius:12px;padding:10px 14px;
   font-size:16px;background:var(--surface);color:var(--ink);font-family:inherit;
 }
@@ -90,6 +95,25 @@ label.flabel{display:block;font-weight:700;font-size:14px;margin:14px 0 6px;colo
 @media (max-width:760px){.auth-grid{grid-template-columns:1fr}}
 .auth-card{padding:20px}
 .auth-card h2{margin:0 0 4px;font-size:24px}
+.auth-card .btn{min-height:50px}
+#screen-auth input{padding:13px 14px;font-size:17px}
+.auth-tabs{display:flex;gap:10px;margin-top:22px}
+.authtab{
+  flex:1;padding:16px 10px;min-height:58px;font-size:19px;font-weight:800;font-family:inherit;cursor:pointer;
+  border-radius:14px;border:2px solid var(--line);background:var(--surface);color:var(--ink);
+}
+.authtab.on{background:var(--red);border-color:var(--red);color:#fff}
+#panel-signin,#panel-signup{margin-top:16px}
+.pwwrap{position:relative}
+.pwwrap input{padding-right:54px}
+.pweye{
+  position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:none;
+  font-size:20px;line-height:1;min-width:44px;min-height:44px;cursor:pointer;border-radius:10px;color:var(--ink);
+}
+.linkbtn{
+  background:none;border:none;color:var(--red);font-weight:800;font-size:16px;cursor:pointer;
+  text-decoration:underline;font-family:inherit;padding:10px;min-height:44px;
+}
 .profile-tiles{display:flex;flex-direction:column;gap:10px;margin-top:12px}
 .tile{
   display:flex;align-items:center;gap:14px;width:100%;text-align:left;
@@ -230,6 +254,15 @@ label.flabel{display:block;font-weight:700;font-size:14px;margin:14px 0 6px;colo
   .feedback.bad{background:#38260e;border-color:#6b4d1c;color:#ffd9a0}
 }
 .timerpill{font-variant-numeric:tabular-nums}
+/* Junior track (grades 1–3): bigger, easier reading load */
+body[data-junior="1"] .qtext{font-size:clamp(23px,4.6vw,28px);line-height:1.5}
+body[data-junior="1"] .choice{font-size:20px;padding:16px 15px}
+body[data-junior="1"] .passage{font-size:19.5px;line-height:1.7}
+body[data-junior="2"] .qtext{font-size:clamp(21px,4.2vw,26px)}
+body[data-junior="2"] .choice{font-size:18.5px}
+body[data-junior="2"] .passage{font-size:18.5px;line-height:1.65}
+body[data-junior="3"] .qtext{font-size:clamp(20px,3.8vw,24px)}
+body[data-junior="3"] .passage{font-size:17.5px}
 
 /* ---------- Garage / ranks / grownups ---------- */
 .shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
@@ -244,6 +277,31 @@ table.lb tr.me td{background:var(--red-soft);font-weight:700}
 .skillbar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
 .skillbar i{display:block;height:100%;background:var(--red)}
 .grow-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+
+/* ---------- Duel: same-device 2-player race ---------- */
+.tile.sel{border-color:var(--red);background:var(--red-soft)}
+.tile:disabled{opacity:.55;cursor:not-allowed}
+.duel-setup-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px;align-items:start}
+@media (max-width:760px){.duel-setup-grid{grid-template-columns:1fr}}
+.duel-slot h3{margin:0 0 6px;font-size:21px}
+.duel-pick{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.duel-lane-row{display:flex;align-items:center;gap:10px;margin:10px 0}
+.duel-lane-name{font-weight:800;min-width:64px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.duel-lane{flex:1;height:36px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);position:relative}
+.duel-car{position:absolute;top:50%;transform:translateY(-50%);width:62px;transition:left .5s ease}
+.duel-finish{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:19px}
+.duel-panels{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:640px){.duel-panels{grid-template-columns:1fr}}
+.duel-panel{border:2px solid var(--line);border-radius:16px;padding:14px;background:var(--surface)}
+.duel-panel .choices{grid-template-columns:1fr;margin-top:10px}
+.duel-phead{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;border-radius:10px;padding:6px 10px}
+.duel-phead.p1{background:var(--red-soft)}
+.duel-phead.p2{background:var(--blue-soft)}
+.duel-phead .carav{width:62px}
+.choice.picked{border-color:var(--ink);box-shadow:0 0 0 3px var(--line)}
+.win-big{font-size:64px;text-align:center;line-height:1.1;animation:winpop .6s ease}
+@keyframes winpop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){.win-big{animation:none}.duel-car{transition:none}}
 .result-big{font-size:52px;text-align:center}
 .center{text-align:center}
 .rowflex{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -339,43 +397,88 @@ footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:
 
     <div id="auth-msg"></div>
 
-    <div class="auth-grid">
+    <div class="auth-tabs" role="tablist" aria-label="Sign in or create account">
+      <button type="button" class="authtab on" id="tab-signin" role="tab" aria-selected="true">🔑 Sign In</button>
+      <button type="button" class="authtab" id="tab-signup" role="tab" aria-selected="false">🏁 Create Account</button>
+    </div>
+
+    <div id="panel-signin">
       <div class="card auth-card">
-        <h2>Who's racing today?</h2>
+        <h2>Welcome back, racer!</h2>
         <p class="mut" style="margin:0;font-weight:600">Tap your name, enter your password, and you're back on the track — right where you left off.</p>
         <div class="profile-tiles" id="profile-tiles"></div>
+        <div id="cloud-login-box" class="hidden">
+          <label class="flabel" for="cloud-login-name">☁️ New device? Type your racer name to pull your progress from the cloud</label>
+          <input type="text" id="cloud-login-name" placeholder="Your racer name" maxlength="24" autocomplete="username" />
+          <label class="flabel" for="cloud-login-pass">Password</label>
+          <div class="pwwrap"><input type="password" id="cloud-login-pass" placeholder="Your password" autocomplete="current-password" /><button type="button" class="pweye" data-eye="cloud-login-pass" aria-label="Show or hide password">👁️</button></div>
+          <div class="mt"><button class="btn dark" id="btn-cloud-login" style="width:100%">☁️ Log in &amp; restore my progress</button></div>
+          <p class="mut" style="font-weight:600;font-size:14px">Use this when your name isn't listed above — for example on a new phone. Your XP, levels, car and colors come back with you.</p>
+        </div>
         <div id="login-box" class="hidden">
           <label class="flabel" for="login-pass">Password for <span id="login-name"></span></label>
-          <input type="password" id="login-pass" autocomplete="current-password" placeholder="Your password" />
+          <div class="pwwrap"><input type="password" id="login-pass" autocomplete="current-password" placeholder="Your password" /><button type="button" class="pweye" data-eye="login-pass" aria-label="Show or hide password">👁️</button></div>
           <div class="rowflex mt">
             <button class="btn" id="btn-login-go">Start engine 🏎️</button>
             <button class="btn ghost" id="btn-forgot">Forgot password?</button>
           </div>
-          <div id="forgot-box" class="hidden">
-            <label class="flabel" for="forgot-code">Recovery code (from sign-up day)</label>
-            <input type="text" id="forgot-code" placeholder="e.g. RACE-4821" style="text-transform:uppercase" />
-            <label class="flabel" for="forgot-newpass">New password</label>
-            <input type="password" id="forgot-newpass" autocomplete="new-password" placeholder="Pick a new password" />
-            <div class="mt"><button class="btn dark" id="btn-reset-go">Reset password</button></div>
+        </div>
+
+        <div class="center mt">
+          <button type="button" class="linkbtn" id="btn-forgot-main">Forgot password?</button>
+        </div>
+
+        <div id="forgot-panel" class="hidden">
+          <h3 style="margin:18px 0 2px;font-size:21px">Forgot your password?</h3>
+          <p class="mut" style="margin:0;font-weight:600">No worries — every racer spins out sometimes. Pick a way back in:</p>
+          <label class="flabel" for="fg-name">Your racer name</label>
+          <input type="text" id="fg-name" placeholder="Your racer name" maxlength="24" autocomplete="username" />
+
+          <p style="font-weight:800;margin:18px 0 0">📧 Get a reset code by email</p>
+          <label class="flabel" for="fg-email">Email you used at sign-up</label>
+          <input type="email" id="fg-email" placeholder="you@example.com" autocomplete="email" />
+          <div class="mt"><button class="btn dark" id="btn-fg-send" style="width:100%">Email me a reset code</button></div>
+          <p class="mut" id="fg-email-note" style="font-weight:600;font-size:14px"></p>
+          <div id="fg-email-step2" class="hidden">
+            <label class="flabel" for="fg-code">Reset code from your email</label>
+            <input type="text" id="fg-code" placeholder="Code from the email" style="text-transform:uppercase" />
+            <label class="flabel" for="fg-newpass-email">New password</label>
+            <div class="pwwrap"><input type="password" id="fg-newpass-email" autocomplete="new-password" placeholder="Pick a new password" /><button type="button" class="pweye" data-eye="fg-newpass-email" aria-label="Show or hide password">👁️</button></div>
+            <div class="mt"><button class="btn" id="btn-fg-email-reset" style="width:100%">Reset my password</button></div>
           </div>
+
+          <p style="font-weight:800;margin:18px 0 0">🔑 Or use your recovery code</p>
+          <p class="mut" style="margin:0;font-weight:600;font-size:14px">The code you saved on sign-up day (like RACE-4821). Works right away, even offline.</p>
+          <label class="flabel" for="fg-rec">Recovery code</label>
+          <input type="text" id="fg-rec" placeholder="e.g. RACE-4821" style="text-transform:uppercase" />
+          <label class="flabel" for="fg-newpass-rec">New password</label>
+          <div class="pwwrap"><input type="password" id="fg-newpass-rec" autocomplete="new-password" placeholder="Pick a new password" /><button type="button" class="pweye" data-eye="fg-newpass-rec" aria-label="Show or hide password">👁️</button></div>
+          <div class="mt"><button class="btn dark" id="btn-fg-rec-reset" style="width:100%">Reset with recovery code</button></div>
         </div>
       </div>
+    </div>
 
+    <div id="panel-signup" class="hidden">
       <div class="card auth-card">
         <h2>New racer? Create your account</h2>
         <p class="mut" style="margin:0;font-weight:600">Your own driver profile, your own garage, your own road to Stuy.</p>
         <label class="flabel" for="su-name">Your name</label>
         <input type="text" id="su-name" placeholder="First name" maxlength="24" />
         <label class="flabel" for="su-pass">Password</label>
-        <input type="password" id="su-pass" autocomplete="new-password" placeholder="Something you'll remember" />
+        <div class="pwwrap"><input type="password" id="su-pass" autocomplete="new-password" placeholder="Something you'll remember" /><button type="button" class="pweye" data-eye="su-pass" aria-label="Show or hide password">👁️</button></div>
+        <label class="flabel" for="su-email">Parent or racer email <span class="mut">(optional — for password recovery only)</span></label>
+        <input type="email" id="su-email" placeholder="you@example.com" autocomplete="email" />
         <div class="rowflex">
           <div style="flex:1;min-width:120px">
             <label class="flabel" for="su-age">Age</label>
-            <input type="number" id="su-age" min="8" max="15" value="11" />
+            <input type="number" id="su-age" min="5" max="15" value="11" />
           </div>
           <div style="flex:1;min-width:120px">
             <label class="flabel" for="su-grade">Grade</label>
             <select id="su-grade">
+              <option value="1">1st grade</option>
+              <option value="2">2nd grade</option>
+              <option value="3">3rd grade</option>
               <option value="4">4th grade</option>
               <option value="5">5th grade</option>
               <option value="6" selected>6th grade</option>
@@ -396,7 +499,7 @@ footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:
         <p class="mut" style="font-weight:600;font-size:14px;margin:8px 0 0">Real Formula 1 cars only. Your car and colors become your avatar everywhere — and you can change them anytime in the Garage.</p>
         <div class="mt"><button class="btn" id="btn-signup" style="width:100%">Create my account</button></div>
         <div id="signup-result" class="hidden mt">
-          <p style="font-weight:700;margin:0 0 6px">⭐ Save your recovery code! If you forget your password, this code is the only way back in.</p>
+          <p style="font-weight:700;margin:0 0 6px">⭐ Save your recovery code! If you forget your password, this code gets you back in — and if you added an email above, we can email you a reset code too.</p>
           <div class="rec-code" id="rec-code"></div>
           <div class="mt"><button class="btn dark" id="btn-start-placement" style="width:100%">Saved it — take my Placement Lap →</button></div>
         </div>
@@ -423,6 +526,8 @@ footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:
         <span class="chip">🪙 <b id="st-coins">0</b></span>
         <span class="chip">🔥 <b id="st-streak">0</b> day streak</span>
         <span class="chip" id="st-driver">🏎️</span>
+        <span class="chip" id="st-sync" title="Cloud sync status">💾 This device</span>
+        <button class="btn ghost small" id="btn-sound" aria-pressed="true" title="Turn car sounds on or off">🔊 Sound on</button>
         <button class="btn ghost small" id="btn-logout">Log out</button>
       </div>
     </div>
@@ -458,6 +563,7 @@ footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:
             <button class="mode-btn" id="btn-sprint"><span class="mic">⏱️</span><span><b>Lap Sprint</b><small>60 seconds. As many questions as you can. Pure speed.</small></span></button>
             <button class="mode-btn" id="btn-revenge"><span class="mic">🥊</span><span><b>Revenge Rematch</b><small id="revenge-sub">Beat the questions that beat you.</small></span></button>
             <button class="mode-btn" id="btn-practice"><span class="mic">🛠️</span><span><b>Practice Pits</b><small>Untimed practice with worked examples. No pressure, all learning.</small></span></button>
+            <button class="mode-btn" id="btn-duel"><span class="mic">🏁</span><span><b>Race a Friend (same device)</b><small>Two racers, one screen — same questions, first car to the finish line wins.</small></span></button>
           </div>
           <div class="card panel mt">
             <h3>🚗 My Ride</h3>
@@ -494,7 +600,40 @@ footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:
         <span class="chip timerpill" id="sprint-clock" style="font-size:18px">60</span>
         <span class="chip">✅ <b id="sprint-score">0</b></span>
       </div>
+      <div id="sprint-fb" class="feedback bad hidden" style="margin:0 0 10px"></div>
       <div class="card qcard" id="sprint-card"></div>
+    </div>
+
+    <!-- DUEL VIEW (same-device 2-player) -->
+    <div id="view-duel" class="hidden">
+      <div class="quiz-head">
+        <button class="btn ghost small" id="btn-duel-back">← Back to map</button>
+        <h2 style="margin:0;font-size:26px">🏁 Race a Friend</h2>
+        <span class="chip">📱 Same device · 2 players</span>
+        <span class="chip hidden" id="duel-qcount"></span>
+      </div>
+
+      <div id="duel-setup">
+        <p class="mut" style="font-weight:600;margin:12px 0 0">Two racers, one screen. Each player picks their own profile, races their own F1 car in their own colors, and answers the <b>same questions</b> — taken from the younger racer's track so it's fair. Every correct answer moves your car one step; wrong answers don't move. First car to 10 steps wins, or most progress when the questions run out. Both racers keep the XP and coins they earn.</p>
+        <div id="duel-setup-note" class="mt"></div>
+        <div class="duel-setup-grid" id="duel-slots"></div>
+        <div class="card panel mt" id="duel-start-row"></div>
+      </div>
+
+      <div id="duel-race" class="hidden">
+        <div class="card panel" style="margin-top:14px">
+          <div id="duel-track"></div>
+          <p class="mut" style="font-weight:600;margin:6px 0 0">Both racers answer each question — tap your answer in your own panel, then both cars move at once.</p>
+        </div>
+        <div class="card qcard" id="duel-qcard"></div>
+        <div class="duel-panels">
+          <div class="duel-panel" id="duel-panel-0"></div>
+          <div class="duel-panel" id="duel-panel-1"></div>
+        </div>
+        <div id="duel-fb"></div>
+      </div>
+
+      <div id="duel-result" class="hidden" style="margin-top:14px"></div>
     </div>
 
     <!-- GARAGE VIEW -->
@@ -527,16 +666,39 @@ footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:
       <div class="card panel mt">
         <h3>👀 Grown-ups view</h3>
         <p class="mut" style="font-weight:600;margin-top:0">Progress, accuracy and weak spots for every racer. BrainPrix quietly adjusts each child's pace — more challenge for fast finishers, smaller steps, hints and extra review for anyone who needs support. Kids never see pace labels; they're only shown here.</p>
+        <div id="grow-cloud-note" class="mb"></div>
+        <div class="rowflex mb"><button class="btn ghost small" id="btn-grow-refresh">↻ Refresh roster</button><span class="mut" id="grow-roster-meta" style="font-weight:700;font-size:14px"></span></div>
         <div class="grow-grid" id="grow-grid"></div>
       </div>
     </div>
   </div>
   <div class="checker"></div>
-  <footer>BrainPrix — Race. Build. Learn. · Built for the road to Stuyvesant 🏁</footer>
+  <footer id="foot-line">BrainPrix — Race. Build. Learn. · Built for the road to Stuyvesant 🏁</footer>
 </section>
 
 <script>
 "use strict";
+/* ================================================================
+   ★★★  CLOUD SYNC CONFIG — EDIT THIS ONE LINE  ★★★
+   After Diana deploys the BrainPrix Google Apps Script backend,
+   paste its Web App URL between the quotes below, e.g.:
+     var CLOUD_URL = "https://script.google.com/macros/s/AKfyc.../exec";
+   Leave it as "" (empty) to run in LOCAL-ONLY mode: profiles live
+   on this device only, exactly as before. When a URL is set, the
+   app syncs accounts + full progress to the Sheet backend, login
+   restores progress on ANY device, and the grown-ups view loads
+   the whole class roster from the server. Offline changes queue
+   locally and push automatically when the server is reachable.
+   Do NOT invent a URL here — empty is the correct placeholder.
+   ================================================================ */
+var CLOUD_URL = "https://script.google.com/macros/s/AKfycbzjpQcN-gNQB3X59dfHja4BDn4d_nJaHtU5KpOLB4VDUXOXp-DjhHQC28j0Ht6qrrzq/exec";
+/* The backend's grown-ups roster (auntview) is gated by the
+   AUNT_PASSWORD set inside the Apps Script backend. That password
+   is NEVER stored in this page: the grown-up types it in the
+   grown-ups view, and it is held in memory for this session only
+   (bpAuntKey in the cloud engine below), then sent with the
+   roster request. */
+
 /* ============================== DATA ============================== */
 var THEMES = {
   racing:{icon:"🏎️", world:"Race to Stuy Island", sub:"20 levels from Pit Lane to the Stuyvesant finish line. Beat the boss races, build your car, and don't let the streak die."},
@@ -567,6 +729,75 @@ var TRACKS = [
   {name:"Race to Stuy — The Final", type:"boss", icon:"🏁"}
 ];
 var TYPE_LABEL = {math:"Math", reading:"Reading", editing:"Revising & Editing", mixed:"Mixed", boss:"BOSS RACE"};
+
+/* ---------- Junior tracks (grades 1–3): foundation practice, no SHSAT framing.
+   Same racing shell, age-appropriate content. Finishing a Junior track builds
+   the skills that feed the middle-school Stuy track later. ---------- */
+var JTRACKS = {
+ 1:[
+  {name:"Counting Kickoff", type:"math", icon:"🔢"},
+  {name:"Number Neighbors", type:"math", icon:"🏠"},
+  {name:"Shape Speedway", type:"math", icon:"🔺"},
+  {name:"First Sounds Lap", type:"reading", icon:"🔤"},
+  {name:"Rookie Rally", type:"boss", icon:"🏆"},
+  {name:"Add-It-Up Alley", type:"math", icon:"➕"},
+  {name:"Take-Away Turn", type:"math", icon:"➖"},
+  {name:"Storybook Sprint", type:"reading", icon:"📖"},
+  {name:"Sight Word Straight", type:"reading", icon:"👀"},
+  {name:"Number Line Run", type:"math", icon:"📏"},
+  {name:"Little Reader Lane", type:"reading", icon:"📚"},
+  {name:"Junior Cup Final", type:"boss", icon:"🏁"}
+ ],
+ 2:[
+  {name:"Place Value Plaza", type:"math", icon:"🏢"},
+  {name:"Hundred Highway", type:"math", icon:"💯"},
+  {name:"Clock & Coin Corner", type:"math", icon:"🕐"},
+  {name:"Short Story Street", type:"reading", icon:"📖"},
+  {name:"Rookie Rally", type:"boss", icon:"🏆"},
+  {name:"Big Add Boulevard", type:"math", icon:"➕"},
+  {name:"Take-Away Turnpike", type:"math", icon:"➖"},
+  {name:"Passage Parkway", type:"reading", icon:"🗺️"},
+  {name:"Sentence Speedway", type:"editing", icon:"✏️"},
+  {name:"Skip-Count Circuit", type:"math", icon:"🐸"},
+  {name:"Story Straight", type:"reading", icon:"📚"},
+  {name:"Junior Grand Prix", type:"boss", icon:"🏁"}
+ ],
+ 3:[
+  {name:"Times Table Turnpike", type:"math", icon:"✖️"},
+  {name:"Division Drive", type:"math", icon:"➗"},
+  {name:"Fraction Falls", type:"math", icon:"🍕"},
+  {name:"Story Summit", type:"reading", icon:"📖"},
+  {name:"Rookie Rally", type:"boss", icon:"🏆"},
+  {name:"Area Avenue", type:"math", icon:"📐"},
+  {name:"Perimeter Path", type:"math", icon:"📏"},
+  {name:"Long Story Lane", type:"reading", icon:"📚"},
+  {name:"Fix-It Falls", type:"editing", icon:"🔧"},
+  {name:"Mixed Mile", type:"mixed", icon:"🛣️"},
+  {name:"Comprehension Climb", type:"reading", icon:"🔎"},
+  {name:"Junior Championship", type:"boss", icon:"🏁"}
+ ]
+};
+var JR_WORLDS = {
+  racing:"Junior Prix Meadows",
+  quest:"Quest for Storybook Castle",
+  space:"Mission: Little Planet",
+  ocean:"Voyage to Shell Cove"
+};
+function isJunior(pr){ return !!pr && pr.grade >= 1 && pr.grade <= 3; }
+function trackOf(pr){
+  if(isJunior(pr)) return JTRACKS[pr.grade];
+  return TRACKS;
+}
+function worldOf(pr){
+  var th = THEMES[pr.theme] || THEMES.racing;
+  if(isJunior(pr)){
+    return {
+      title: JR_WORLDS[pr.theme] || JR_WORLDS.racing,
+      sub: "Grade " + pr.grade + " foundation practice — counting, number sense, words and stories, one friendly lap at a time. Finishing this track builds the skills that feed the big-kid Stuy track later."
+    };
+  }
+  return {title: th.world, sub: th.sub};
+}
 
 var PASSAGES = [
  {title:"The Night the Lights Stayed On",
@@ -659,9 +890,432 @@ function blankProgress(){
     placementDone:false, pace:"steady", lastPlayed:null
   };
 }
+/* ================= LOCAL PERSISTENCE + CLOUD SYNC ENGINE =================
+   Local-first: every profile is always saved on this device first
+   (localStorage), so the game works fully offline and with
+   CLOUD_URL empty — exactly as before. When CLOUD_URL is set, the
+   same full state is ALSO pushed to the Apps Script + Sheet
+   backend. Saves are full-state, last-write-wins (right for a
+   family app). Failed/offline pushes stay in a per-racer queue
+   and flush automatically on reconnect / next login.
+   Backend contract (POST JSON as text/plain to CLOUD_URL) — this
+   matches the deployed BrainPrix Cloud Apps Script exactly:
+     {action:"signup", name, password, grade, carId, colors, email, state}
+       -> {ok:true, token, recoveryCode, state}  (server code wins)
+     {action:"login", name, password}
+       -> {ok:true, token, grade, track, carId, colors, state, recoveryCode}
+     {action:"save", name, token, state, grade, carId, colors, email}
+       -> {ok:true}   (token from signup/login; rotates each login)
+     {action:"getstate", name, token} -> {ok:true, state, ...}
+     {action:"resetPassword", name, recoveryCode, newPassword}
+       -> {ok:true, token, recoveryCode}  (both rotate)
+     {action:"requestPasswordReset", name, email} -> {ok:true}
+       (backend emails a reset code to the account's saved email)
+     {action:"resetPasswordByEmail", name, email, code, newPassword} -> {ok:true}
+     {action:"auntview", auntPassword} -> {ok:true, students:[{name,grade,
+        track,xp,coins,levelsCompleted,streak,carId,lastActive,createdAt}]}
+        (auntPassword is typed by the grown-up at runtime — it is
+        never stored in this page, only held in session memory)
+   Challenge endpoints (createChallenge / joinChallenge /
+   submitRun / challengeStandings) live on the same backend but
+   have NO UI in this build. Passwords are NEVER sent in plain
+   text: only the SHA-256 hash from hashPassword() leaves the
+   device — the backend treats that hash as the credential and
+   stores only a hash of it. */
+var BP_LS_PROFILES = "brainprix_profiles_v2";
+var BP_LS_QUEUE = "brainprix_sync_queue_v2";
+var BP_LS_ROSTER = "brainprix_roster_cache_v2";
+/* Stay-signed-in session: remembers WHICH racer is signed in on
+   this device (never a password — the profile itself already lives
+   in local storage). Set on every successful sign-in/sign-up,
+   cleared only by an explicit Log Out, so a returning racer opens
+   straight into the game across browser restarts. */
+var BP_LS_SESSION = "brainprix_session_v1";
+function bpSetSession(name){ if(name) bpLsSet(BP_LS_SESSION, {name:name, at:Date.now()}); }
+function bpClearSession(){ bpLsDel(BP_LS_SESSION); }
+function bpSessionProfile(){
+  var s = bpLsGet(BP_LS_SESSION);
+  return (s && s.name) ? findProfile(s.name) : null;
+}
+function bpLsGet(k){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; }catch(e){ return null; } }
+function bpLsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function bpLsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+function cloudEnabled(){ return typeof CLOUD_URL === "string" && CLOUD_URL.trim().length > 8; }
+function cloudOnline(){ return cloudEnabled() && (typeof navigator === "undefined" || navigator.onLine !== false); }
+var cloudRosterCache = bpLsGet(BP_LS_ROSTER) || null; /* {at, students} */
+var cloudSyncState = { busy:false, lastOk:0, lastErr:"" };
+
+function profileToWire(pr){
+  return { name:pr.name, age:pr.age, grade:pr.grade, theme:pr.theme,
+           avatarCar:pr.avatarCar, recovery:pr.recovery || "", email:pr.email || "",
+           state: JSON.parse(JSON.stringify(pr.prog || blankProgress())) };
+}
+function findProfile(name){
+  if(!name) return null;
+  var n = String(name).trim().toLowerCase();
+  for(var i=0;i<profiles.length;i++){ if(profiles[i].name.toLowerCase() === n) return profiles[i]; }
+  return null;
+}
+/* Merge a local prog with a server prog WITHOUT ever wiping a
+   child's progress (migration rule): FIELD-BY-FIELD merge — every
+   field takes the best/union of BOTH sides, never a single winner.
+   Max XP / coins / streak, union of completed levels with the best
+   stars per level, union of gear, best sprint time, highest quest
+   progress and per-skill values from either side, union of missed
+   (pace/rematch) records, and pace + lastPlayed from the most
+   recently active side. The caller saves the merged state back to
+   the server, so the union becomes the new cloud truth. */
+function mergeProgress(localProg, serverProg){
+  if(!localProg) return serverProg;
+  if(!serverProg) return localProg;
+  var L = localProg, S = serverProg;
+  function num(v){ var n = Number(v); return isFinite(n) ? n : 0; }
+  function clone(v){ try{ return JSON.parse(JSON.stringify(v)); }catch(e){ return v; } }
+  var merged = blankProgress();
+  /* Scalars: best of both sides. */
+  merged.xp = Math.max(num(L.xp), num(S.xp));
+  merged.coins = Math.max(num(L.coins), num(S.coins));
+  merged.streak = Math.max(num(L.streak), num(S.streak));
+  merged.sprintBest = Math.max(num(L.sprintBest), num(S.sprintBest));
+  /* Levels, gear and claimed quests: union, best stars per level. */
+  [L, S].forEach(function(src){
+    Object.keys(src.stars || {}).forEach(function(k){
+      merged.stars[k] = Math.max(merged.stars[k] || 0, num(src.stars[k]));
+    });
+    Object.keys(src.done || {}).forEach(function(k){ if(src.done[k]) merged.done[k] = true; });
+    (src.gear || []).forEach(function(g){ if(merged.gear.indexOf(g) === -1) merged.gear.push(g); });
+    Object.keys(src.questsClaimed || {}).forEach(function(k){
+      if(src.questsClaimed[k]) merged.questsClaimed[k] = true;
+    });
+  });
+  /* Quest progress counters: highest value per counter. */
+  ["answered","stars","sprints"].forEach(function(f){
+    merged.quests[f] = Math.max(num(L.quests && L.quests[f]), num(S.quests && S.quests[f]));
+  });
+  /* Skills: highest right/total per skill from either side. */
+  [L, S].forEach(function(src){
+    Object.keys(src.skills || {}).forEach(function(k){
+      var sv = src.skills[k] || {};
+      var mv = merged.skills[k] || {right:0, total:0};
+      mv.right = Math.max(num(mv.right), num(sv.right));
+      mv.total = Math.max(num(mv.total), num(sv.total));
+      merged.skills[k] = mv;
+    });
+  });
+  /* Missed-question (pace/rematch) records: union by question text —
+     neither side's records are ever dropped. */
+  var seenMissed = {};
+  [L, S].forEach(function(src){
+    (src.missed || []).forEach(function(m){
+      var key = (m && m.q) ? String(m.q) : JSON.stringify(m);
+      if(!seenMissed[key]){ seenMissed[key] = true; merged.missed.push(clone(m)); }
+    });
+  });
+  merged.placementDone = !!(L.placementDone || S.placementDone);
+  /* Pace + lastPlayed come from the most recently active side; if
+     neither side has a usable date, the side with the richer quest
+     history (more questions answered) supplies the pace. */
+  var lt = Date.parse(L.lastPlayed || ""), st = Date.parse(S.lastPlayed || "");
+  var recent;
+  if(!isNaN(lt) || !isNaN(st)) recent = (!isNaN(lt) && (isNaN(st) || lt >= st)) ? L : S;
+  else recent = num(L.quests && L.quests.answered) >= num(S.quests && S.quests.answered) ? L : S;
+  merged.pace = recent.pace || "steady";
+  merged.lastPlayed = recent.lastPlayed || L.lastPlayed || S.lastPlayed || null;
+  /* Any other field either side carries (e.g. a best-streak counter
+     from another build): numbers take the max, booleans OR together,
+     anything else takes the recent side's value — nothing is
+     silently dropped. */
+  var handled = {xp:1, coins:1, streak:1, sprintBest:1, stars:1, done:1, gear:1,
+                 questsClaimed:1, quests:1, skills:1, missed:1, placementDone:1,
+                 pace:1, lastPlayed:1};
+  [L, S].forEach(function(src){
+    Object.keys(src).forEach(function(k){
+      if(handled[k]) return;
+      var v = src[k];
+      if(typeof v === "number") merged[k] = Math.max(num(merged[k]), v);
+      else if(typeof v === "boolean") merged[k] = !!merged[k] || v;
+      else if(src === recent || merged[k] === undefined) merged[k] = clone(v);
+    });
+  });
+  return merged;
+}
+function hashPassword(pw, name){
+  var salted = "brainprix::" + String(name || "").trim().toLowerCase() + "::" + String(pw || "");
+  if(window.crypto && crypto.subtle && crypto.subtle.digest){
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(salted)).then(function(buf){
+      return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ("0"+b.toString(16)).slice(-2); }).join("");
+    }).catch(function(){ return Promise.resolve(bpFallbackHash(salted)); });
+  }
+  return Promise.resolve(bpFallbackHash(salted));
+}
+function bpFallbackHash(s){
+  var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for(var i=0;i<s.length;i++){ var ch = s.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
+  return (h2>>>0).toString(16) + (h1>>>0).toString(16) + s.length.toString(16);
+}
+function cloudPost(payload, timeoutMs){
+  if(!cloudEnabled()) return Promise.reject(new Error("cloud-off"));
+  var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var to = ctrl ? setTimeout(function(){ ctrl.abort(); }, timeoutMs || 12000) : null;
+  return fetch(CLOUD_URL, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined })
+    .then(function(r){ if(to) clearTimeout(to); return r.text(); })
+    .then(function(t){ try{ return JSON.parse(t); }catch(e){ throw new Error("bad-server-reply"); } });
+}
+function bpSaveLocal(){
+  try{ bpLsSet(BP_LS_PROFILES, profiles.map(function(pr){
+    return {name:pr.name, pass:pr.pass, age:pr.age, grade:pr.grade, theme:pr.theme,
+            recovery:pr.recovery, avatarCar:pr.avatarCar, email:pr.email || "", prog:pr.prog};
+  })); }catch(e){}
+}
+function bpLoadLocal(){
+  var raw = bpLsGet(BP_LS_PROFILES);
+  if(!raw || !raw.length) return [];
+  return raw.filter(function(r){ return r && r.name; }).map(function(r){
+    var pr = makeProfile(r.name, r.pass || "", r.age || 11, r.grade || 6, r.theme || "racing", r.recovery || "", r.avatarCar, r.email || "");
+    pr.prog = Object.assign(blankProgress(), r.prog || {});
+    return pr;
+  });
+}
+function queueCloudSave(pr){
+  if(!cloudEnabled() || !pr) return;
+  var q = bpLsGet(BP_LS_QUEUE) || {};
+  q[pr.name.toLowerCase()] = { at: Date.now(), wire: profileToWire(pr), pass: pr.pass };
+  bpLsSet(BP_LS_QUEUE, q);
+  updateSyncChip();
+}
+/* ---------- Backend wire translation ----------
+   The deployed BrainPrix Cloud backend (Apps Script) speaks a
+   slightly different dialect than the app's internal model:
+   - the credential travels in a "password" field (the app still
+     only ever sends its SHA-256 hash — never plain text);
+   - save/getstate authenticate with a session TOKEN issued at
+     signup/login (tokens rotate on every login, so a stale one
+     is healed by logging in again with the local password);
+   - the car travels as carId ("car-01".."car-04") + a colors
+     object {body, accent, rim} instead of the app's avatarCar;
+   - the grown-ups roster is the password-gated "auntview"
+     action, and it counts completed levels from a "levels" map
+     inside the state, so saves mirror done/stars into it. */
+var BP_LS_TOKENS = "brainprix_cloud_tokens_v1";
+/* Grown-ups roster key, typed by the grown-up in the grown-ups
+   view. Memory only — never written to localStorage or the page,
+   gone when the tab closes. */
+var bpAuntKey = "";
+function cloudTokenFor(name){
+  var t = bpLsGet(BP_LS_TOKENS) || {};
+  return t[String(name || "").toLowerCase()] || "";
+}
+function cloudSetToken(name, token){
+  if(!name || !token) return;
+  var t = bpLsGet(BP_LS_TOKENS) || {};
+  t[String(name).toLowerCase()] = token;
+  bpLsSet(BP_LS_TOKENS, t);
+}
+function carToBackend(car){
+  car = car || {};
+  var idx = 0;
+  for(var i=0;i<CAR_VARIANTS.length;i++){ if(CAR_VARIANTS[i].id === car.variant) idx = i; }
+  return { carId:"car-0" + (idx + 1),
+           colors:{ body:car.body || "#e63329", accent:car.accent || "#20232a", rim:car.rim || "#d7dae0" } };
+}
+function carFromBackend(carId, colors){
+  var n = parseInt(String(carId || "").replace(/[^0-9]/g, ""), 10);
+  var v = (n >= 1 && n <= CAR_VARIANTS.length) ? CAR_VARIANTS[n-1] : CAR_VARIANTS[0];
+  colors = colors || {};
+  return { variant:v.id, body:colors.body || v.body, accent:colors.accent || v.accent, rim:colors.rim || v.rim };
+}
+function progToWireState(prog){
+  var s = JSON.parse(JSON.stringify(prog || blankProgress()));
+  var levels = {}, keys = {};
+  Object.keys(s.done || {}).forEach(function(k){ keys[k] = true; });
+  Object.keys(s.stars || {}).forEach(function(k){ keys[k] = true; });
+  Object.keys(keys).forEach(function(k){
+    levels[k] = { stars:(s.stars && s.stars[k]) || 0, completed:!!(s.done && s.done[k]) };
+  });
+  s.levels = levels;
+  s.stats = { answered:(s.quests && s.quests.answered) || 0,
+              stars:(s.quests && s.quests.stars) || 0,
+              sprints:(s.quests && s.quests.sprints) || 0 };
+  return s;
+}
+function progFromWireState(state){
+  if(!state || typeof state !== "object") return state;
+  var s = JSON.parse(JSON.stringify(state));
+  if(s.levels && typeof s.levels === "object"){
+    var hasDone = s.done && Object.keys(s.done).length;
+    var hasStars = s.stars && Object.keys(s.stars).length;
+    if(!hasDone || !hasStars){
+      var done = {}, stars = {};
+      Object.keys(s.levels).forEach(function(k){
+        var x = s.levels[k];
+        if(x === true){ done[k] = true; }
+        else if(typeof x === "number"){ if(x > 0){ stars[k] = x; done[k] = true; } }
+        else if(x && typeof x === "object"){
+          if(x.completed || x.done) done[k] = true;
+          if(x.stars) stars[k] = x.stars;
+        }
+      });
+      if(!hasDone) s.done = done;
+      if(!hasStars) s.stars = stars;
+    }
+  }
+  delete s.levels; delete s.stats; delete s.carId; delete s.colors; delete s.email;
+  return s;
+}
+function cloudSaveProfile(pr){
+  if(!cloudEnabled() || !pr) return Promise.resolve(false);
+  queueCloudSave(pr);
+  function attempt(){
+    var car = carToBackend(pr.avatarCar);
+    return cloudPost({action:"save", name:pr.name, token:cloudTokenFor(pr.name),
+      state:progToWireState(pr.prog), grade:pr.grade,
+      carId:car.carId, colors:car.colors, email:pr.email || ""})
+    .then(function(res){
+      if(res && res.ok) return true;
+      throw new Error((res && res.error) || "save-rejected");
+    });
+  }
+  return attempt().catch(function(){
+    /* No token yet, or it rotated (every login issues a fresh
+       one): log in with the locally kept password and retry once. */
+    return cloudLogin(pr.name, pr.pass || "").then(function(lr){
+      if(!lr || !lr.ok) throw new Error("relogin-failed");
+      return attempt();
+    });
+  }).then(function(){
+    var q = bpLsGet(BP_LS_QUEUE) || {}; delete q[pr.name.toLowerCase()]; bpLsSet(BP_LS_QUEUE, q);
+    cloudSyncState.lastOk = Date.now(); cloudSyncState.lastErr = "";
+    updateSyncChip(); return true;
+  }).catch(function(err){ cloudSyncState.lastErr = String(err && err.message || err); updateSyncChip(); return false; });
+}
+var bpFlushBusy = false;
+function flushCloudQueue(){
+  if(!cloudOnline() || bpFlushBusy) return Promise.resolve();
+  var q = bpLsGet(BP_LS_QUEUE) || {};
+  var names = Object.keys(q);
+  if(!names.length) return Promise.resolve();
+  bpFlushBusy = true;
+  var chain = Promise.resolve();
+  names.forEach(function(n){
+    chain = chain.then(function(){
+      var pr = findProfile(n);
+      if(pr) return cloudSaveProfile(pr);
+      var item = q[n];
+      if(!item) return null;
+      return hashPassword(item.pass || "", item.wire.name).then(function(h){
+        return cloudPost({action:"login", name:item.wire.name, password:h});
+      }).then(function(lr){
+        if(!lr || !lr.ok || !lr.token) throw new Error("queue-login-failed");
+        cloudSetToken(item.wire.name, lr.token);
+        var car = carToBackend(item.wire.avatarCar);
+        return cloudPost({action:"save", name:item.wire.name, token:lr.token,
+          state:progToWireState(item.wire.state), grade:item.wire.grade,
+          carId:car.carId, colors:car.colors, email:item.wire.email || ""});
+      }).then(function(res){ if(res && res.ok){ var qq = bpLsGet(BP_LS_QUEUE) || {}; delete qq[n]; bpLsSet(BP_LS_QUEUE, qq); } })
+      .catch(function(){});
+    });
+  });
+  return chain.then(function(){ bpFlushBusy = false; updateSyncChip(); });
+}
+function cloudSignup(pr){
+  return hashPassword(pr.pass || "", pr.name).then(function(h){
+    var car = carToBackend(pr.avatarCar);
+    return cloudPost({action:"signup", name:pr.name, password:h, grade:pr.grade,
+      carId:car.carId, colors:car.colors, email:pr.email || "", state:progToWireState(pr.prog)});
+  }).then(function(res){
+    if(res && res.ok){
+      if(res.token) cloudSetToken(pr.name, res.token);
+      /* The backend opens its own blank state at signup — push the
+         app's real progress right behind it so nothing is lost. */
+      cloudSaveProfile(pr);
+      return { ok:true, recovery:res.recoveryCode || "" };
+    }
+    var err = (res && res.error) || "signup-failed";
+    if(/already taken/i.test(err)) err = "exists";
+    return { ok:false, error:err };
+  });
+}
+function cloudLogin(name, pw){
+  return hashPassword(pw || "", name).then(function(h){
+    return cloudPost({action:"login", name:name, password:h});
+  }).then(function(res){
+    if(res && res.ok){
+      if(res.token) cloudSetToken(res.name || name, res.token);
+      return { ok:true,
+        profile:{ name:res.name || name, grade:res.grade,
+                  avatarCar:carFromBackend(res.carId, res.colors),
+                  recovery:res.recoveryCode || "" },
+        state:progFromWireState(res.state || {}) };
+    }
+    return { ok:false, error:(res && res.error) || "login-failed" };
+  });
+}
+function cloudFetchRoster(){
+  if(!bpAuntKey) return Promise.reject(new Error("aunt-key-needed"));
+  return cloudPost({action:"auntview", auntPassword:bpAuntKey}).then(function(res){
+    if(res && res.ok && res.students){
+      var students = res.students.map(function(s){
+        return { name:s.name, grade:s.grade || 6, track:s.track || "",
+          xp:s.xp || 0, coins:s.coins || 0, streak:s.streak || 0,
+          levelsCompleted:s.levelsCompleted || 0, lastActive:s.lastActive || null,
+          theme:"racing", avatarCar:carFromBackend(s.carId, null),
+          pace:"steady", skills:{} };
+      });
+      cloudRosterCache = { at: Date.now(), students: students };
+      bpLsSet(BP_LS_ROSTER, cloudRosterCache);
+      return students;
+    }
+    throw new Error((res && res.error) || "roster-failed");
+  });
+}
+function updateSyncChip(){
+  var el = document.getElementById("st-sync"); if(!el) return;
+  var q = bpLsGet(BP_LS_QUEUE) || {};
+  var pending = Object.keys(q).length;
+  if(!cloudEnabled()){ el.textContent = "💾 This device"; el.title = "Local-only mode — add the cloud backend URL to sync across devices."; return; }
+  if(navigator.onLine === false){ el.textContent = "📴 Offline — will sync"; el.title = "Offline. Progress is saved on this device and queued to sync."; return; }
+  if(pending){ el.textContent = "☁️ Sync pending (" + pending + ")"; el.title = "Waiting to push progress to the cloud."; return; }
+  el.textContent = "☁️ Synced"; el.title = "Progress syncs to the cloud — it follows you to any device.";
+}
+/* Apply a server profile+state onto a local profile (or create it),
+   always merging so local progress is never wiped. Returns profile. */
+function applyServerProfile(serverProfile, serverState, pwPlain){
+  if(!serverProfile || !serverProfile.name) return null;
+  var pr = findProfile(serverProfile.name);
+  var merged = mergeProgress(pr ? pr.prog : null, serverState || null);
+  if(!pr){
+    pr = makeProfile(serverProfile.name, pwPlain || "", serverProfile.age || 11,
+      serverProfile.grade || 6, serverProfile.theme || "racing",
+      serverProfile.recovery || genCode(), serverProfile.avatarCar, serverProfile.email || "");
+    profiles.push(pr);
+  } else {
+    if(pwPlain) pr.pass = pwPlain;
+    if(serverProfile.age) pr.age = serverProfile.age;
+    if(serverProfile.grade) pr.grade = serverProfile.grade;
+    if(serverProfile.theme) pr.theme = serverProfile.theme;
+    if(serverProfile.email) pr.email = serverProfile.email;
+    /* Car/colors follow the most recently active side: only take the
+       server's car when the server progress is at least as fresh as
+       the local progress (pr.prog is still the local state here). */
+    if(serverProfile.avatarCar){
+      var locT = Date.parse((pr.prog && pr.prog.lastPlayed) || "");
+      var srvT = Date.parse((serverState && serverState.lastPlayed) || "");
+      if(isNaN(locT) || isNaN(srvT) || srvT >= locT) pr.avatarCar = serverProfile.avatarCar;
+    }
+    if(serverProfile.recovery) pr.recovery = serverProfile.recovery;
+  }
+  if(merged) pr.prog = Object.assign(blankProgress(), merged);
+  bpSaveLocal();
+  return pr;
+}
+
 var profiles = [];
-function makeProfile(name, pass, age, grade, theme, recovery, avatarCar){
+function makeProfile(name, pass, age, grade, theme, recovery, avatarCar, email){
   return {name:name, pass:pass, age:age, grade:grade, theme:theme, recovery:recovery,
+          email: email || "",
           avatarCar: avatarCar || {variant:"v1", body:"#e63329", accent:"#20232a", rim:"#d7dae0"},
           prog:blankProgress()};
 }
@@ -669,7 +1323,28 @@ function makeProfile(name, pass, age, grade, theme, recovery, avatarCar){
 var session = {user:null, signupTheme:"racing", loginTarget:null, pendingProfile:null,
                signupCar:{variant:"v1", body:"#e63329", accent:"#20232a", rim:"#d7dae0"}};
 function P(){ return session.user ? session.user.prog : null; }
-function saveNote(){ /* progress lives with each profile for this visit */ }
+var bpLastSavedJSON = "";
+function saveNote(){
+  /* Local-first save + queued cloud push. Called after every
+     meaningful change (XP, coins, levels, streak, quests, garage,
+     car/colors, pace). Safe to call often — cloud pushes debounce. */
+  bpSaveLocal();
+  if(session.user && session.user.name !== "Grown-up guest") queueCloudSave(session.user);
+  updateSyncChip();
+  bpScheduleCloudPush();
+}
+var bpPushTimer = null;
+function bpScheduleCloudPush(){
+  if(!cloudEnabled() || !session.user) return;
+  if(bpPushTimer) clearTimeout(bpPushTimer);
+  bpPushTimer = setTimeout(function(){ if(session.user) cloudSaveProfile(session.user); }, 900);
+}
+function bpAutosaveTick(){
+  if(!session.user || session.user.name === "Grown-up guest") return;
+  var j = "";
+  try{ j = JSON.stringify(session.user.prog) + JSON.stringify(session.user.avatarCar); }catch(e){ return; }
+  if(j !== bpLastSavedJSON){ bpLastSavedJSON = j; saveNote(); }
+}
 function genCode(){
   var words=["RACE","TURBO","LAP","ZOOM","PISTA","APEX"];
   return words[Math.floor(Math.random()*words.length)] + "-" + (1000+Math.floor(Math.random()*9000));
@@ -949,12 +1624,264 @@ function editingQuestion(){
   var item = pick(EDITING);
   return {q:item.q, passage:null, c:item.c.slice(), a:item.a, skill:item.skill, ex:item.ex, hint:"Coach hint: read each choice out loud slowly — the correct one usually sounds clean and complete."};
 }
-function buildSet(type, diff, count, pace){
+/* ============================== JUNIOR CONTENT (GRADES 1–3) ============================== */
+function jrChoices(ans, spread){
+  var cs = mkChoices(ans, spread);
+  var seen = {}, out = [];
+  cs.forEach(function(v){
+    if(parseFloat(v) < 0 || seen[v]){
+      var cand = ans + 2;
+      while(seen[String(cand)] || cs.indexOf(String(cand)) !== -1) cand++;
+      v = String(cand);
+    }
+    seen[v] = true; out.push(v);
+  });
+  return {c: out, a: out.indexOf(String(ans))};
+}
+function jrPick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function jrQ(q, ch, skill, ex, hint, passage){
+  return {q:q, passage:passage || null, c:ch.c, a:ch.a, skill:skill, ex:ex, hint:"Coach hint: " + hint};
+}
+function jrBank(item, passage){
+  var h = item.hint || "";
+  if(h && h.indexOf("Coach hint:") !== 0) h = "Coach hint: " + h;
+  return {q:item.q, passage:passage || null, c:item.c.slice(), a:item.a, skill:item.skill, ex:item.ex, hint:h};
+}
+
+var JR_SHAPES = [
+ {q:"Which shape has 3 sides?", c:["Triangle","Square","Circle","Rectangle"], a:0, skill:"Math — Shapes", ex:"A triangle has 3 sides — count them: 1, 2, 3!", hint:"Think of a slice of pizza or a tent. Which shape has 3 straight sides?"},
+ {q:"Which shape has NO corners at all?", c:["Circle","Square","Triangle","Rectangle"], a:0, skill:"Math — Shapes", ex:"A circle is perfectly round — no corners anywhere.", hint:"Run your finger around each shape in your mind. Which one never has a sharp corner?"},
+ {q:"Which shape has 4 sides that are all the same length?", c:["Square","Circle","Oval","Triangle"], a:0, skill:"Math — Shapes", ex:"A square has 4 sides, and every side is the same length.", hint:"It has 4 sides, and all 4 match like twins."},
+ {q:"Which shape looks like a door, with 2 long sides and 2 short sides?", c:["Rectangle","Circle","Triangle","Star"], a:0, skill:"Math — Shapes", ex:"A rectangle has 2 long sides and 2 short sides — just like a door.", hint:"Picture a door. What shape is it?"},
+ {q:"Which shape is round like the sun?", c:["Circle","Square","Triangle","Rectangle"], a:0, skill:"Math — Shapes", ex:"The sun looks like a circle — round all the way around.", hint:"Which shape could roll like a ball?"}
+];
+var JR_PHONICS = [
+ {q:"Which word starts with the SAME sound as CAT?", c:["Cake","Dog","Sun","Pig"], a:0, skill:"Phonics — First Sounds", ex:"Cat and Cake both start with the /k/ sound: C-at, C-ake.", hint:"Say each word slowly and listen to the very first sound."},
+ {q:"Which word starts with the SAME sound as SUN?", c:["Soap","Ball","Moon","Fish"], a:0, skill:"Phonics — First Sounds", ex:"Sun and Soap both start with the /s/ sound.", hint:"Ssssun. Which other word starts with sss?"},
+ {q:"Which word starts with the SAME sound as PIG?", c:["Park","Cup","Hen","Bus"], a:0, skill:"Phonics — First Sounds", ex:"Pig and Park both start with the /p/ sound.", hint:"P-p-pig. Feel the little puff of air on your lips."},
+ {q:"Which word starts with the SAME sound as DOG?", c:["Door","Cat","Sun","Egg"], a:0, skill:"Phonics — First Sounds", ex:"Dog and Door both start with the /d/ sound.", hint:"D-d-dog. Which word starts the same way?"},
+ {q:"Which word RHYMES with HAT?", c:["Cat","Cup","Hen","Pig"], a:0, skill:"Phonics — Rhyming Words", ex:"Hat and Cat rhyme — they both end with the -at sound.", hint:"Rhyming words end with the same sound: h-at, c-at."},
+ {q:"Which word RHYMES with SUN?", c:["Run","Red","Sit","Top"], a:0, skill:"Phonics — Rhyming Words", ex:"Sun and Run rhyme — they both end with -un.", hint:"Say them out loud: sun… which one sounds the same at the end?"},
+ {q:"Which word RHYMES with BEE?", c:["Tree","Bat","Cup","Dog"], a:0, skill:"Phonics — Rhyming Words", ex:"Bee and Tree rhyme — they both end with the -ee sound.", hint:"Bee… tree… bat… cup… dog. Which ending matches?"},
+ {q:"Which word ENDS with the same sound as PIG?", c:["Dog","Cat","Sun","Bee"], a:0, skill:"Phonics — Last Sounds", ex:"Pig and Dog both end with the /g/ sound.", hint:"Listen to the last sound: pi-G. Which word ends with G too?"},
+ {q:"Which word has the same MIDDLE sound as BED?", c:["Red","Bad","Bid","Rod"], a:0, skill:"Phonics — Vowel Sounds", ex:"Bed and Red both have the short /e/ sound in the middle: b-E-d, r-E-d.", hint:"Stretch the middle: B-ehhh-d. Which word has that same ehhh?"},
+ {q:"Which word is the word “the”?", c:["the","and","is","we"], a:0, skill:"Reading — Sight Words", ex:"The word is spelled t-h-e: the. You will see it in almost every story!", hint:"Look at the letters one by one: t, then h, then e."},
+ {q:"Which word is the word “and”?", c:["is","and","the","my"], a:1, skill:"Reading — Sight Words", ex:"The word is spelled a-n-d: and. It joins things together, like “you and me.”", hint:"Look for a, then n, then d."},
+ {q:"Which letter makes the first sound in MOON?", c:["M","S","T","B"], a:0, skill:"Phonics — Letter Sounds", ex:"Moon starts with M, which makes the /m/ sound: mmm-oon.", hint:"Say “moon” slowly. What sound does your mouth make first?"}
+];
+var JR_PASS1 = [
+ {title:"Sam and the Cat", text:"Sam has a cat. The cat is big and soft. Sam pats the cat. The cat naps in the sun.", qs:[
+   {q:"What does Sam have?", c:["A cat","A dog","A fish","A bird"], a:0, skill:"Reading — Short Story", ex:"The story says: “Sam has a cat.”", hint:"Look at the very first sentence."},
+   {q:"Where does the cat nap?", c:["In the sun","In a box","In the rain","In a bed"], a:0, skill:"Reading — Short Story", ex:"The last sentence says the cat “naps in the sun.”", hint:"Read the last sentence again."}]},
+ {title:"The Red Bus", text:"The red bus stops. Ana gets on. She sits by the window. The bus goes up the hill.", qs:[
+   {q:"What color is the bus?", c:["Red","Blue","Green","Yellow"], a:0, skill:"Reading — Short Story", ex:"The story calls it “the red bus.”", hint:"The color is in the first two words."},
+   {q:"Where does Ana sit?", c:["By the window","By the door","In the back","Next to the driver"], a:0, skill:"Reading — Short Story", ex:"“She sits by the window.”", hint:"Find the sentence about Ana sitting."}]},
+ {title:"Ben's Kite", text:"Ben has a kite. The wind blows. Up, up goes the kite! Ben runs and smiles.", qs:[
+   {q:"What makes the kite go up?", c:["The wind","The rain","A bird","A string"], a:0, skill:"Reading — Short Story", ex:"“The wind blows. Up, up goes the kite!” The wind lifts it.", hint:"What blows in the story?"},
+   {q:"How does Ben feel at the end?", c:["Happy","Sad","Tired","Scared"], a:0, skill:"Reading — Short Story", ex:"Ben “runs and smiles” — smiling shows he is happy.", hint:"Ben smiles. What feeling goes with a smile?"}]},
+ {title:"The Little Seed", text:"A seed is in the dirt. Rain falls. The sun shines. A tiny plant pops up!", qs:[
+   {q:"What pops up at the end?", c:["A tiny plant","A rock","A bug","A flower pot"], a:0, skill:"Reading — Short Story", ex:"The last sentence: “A tiny plant pops up!”", hint:"Read the last sentence one more time."},
+   {q:"What falls on the seed?", c:["Rain","Snow","Leaves","Sand"], a:0, skill:"Reading — Short Story", ex:"The story says “Rain falls” on the seed.", hint:"Plants drink this from the sky."}]}
+];
+var JR_PASS2 = [
+ {title:"The Lost Mitten", text:"On the way to school, Leo dropped his red mitten in the snow. He did not notice until his hand felt cold at recess. After school, he walked home the same way, looking left and right. There it was — hanging on a low branch, where a kind stranger had put it so it would not get stepped on. Leo waved at the houses on the street, just in case the stranger was watching.", qs:[
+   {q:"Why did Leo walk home the same way he came?", c:["He wanted to find his lost mitten","He forgot where he lived","He wanted to play in the snow","His friend lived that way"], a:0, skill:"Reading — Cause & Effect", ex:"He walked the same way “looking left and right” for the mitten he had dropped.", hint:"What was Leo looking for on the walk home?"},
+   {q:"Why was the mitten hanging on a branch?", c:["A kind stranger put it there so it would not get stepped on","Leo hung it there in the morning","It fell out of a tree","The wind blew it up there"], a:0, skill:"Reading — Details", ex:"The passage says a kind stranger put it there “so it would not get stepped on.”", hint:"Find the sentence that tells who moved the mitten."},
+   {q:"How did Leo most likely feel when he found the mitten?", c:["Relieved and grateful","Angry","Bored","Confused"], a:0, skill:"Reading — Inference", ex:"He waved at the houses to thank the stranger — he was relieved and grateful.", hint:"Leo waved to say thank you. How does that show his feelings?"}]},
+ {title:"The Lemonade Stand", text:"Priya and her brother set up a lemonade stand on Saturday morning. They charged fifty cents a cup and put out a big sign. By noon, they had sold every last cup, because the day was hot and their lemonade was cold and sweet. They used the money they earned to buy a new watering can for their grandmother's garden.", qs:[
+   {q:"Why did the lemonade sell out so fast?", c:["The day was hot and the lemonade was cold and sweet","The cups were very big","They gave it away for free","It was the only stand in town"], a:0, skill:"Reading — Cause & Effect", ex:"The passage says they sold out “because the day was hot and their lemonade was cold and sweet.”", hint:"Look for the word “because” in the passage."},
+   {q:"What did Priya and her brother buy with the money?", c:["A watering can for their grandmother's garden","More lemons","A new sign","Two bicycles"], a:0, skill:"Reading — Details", ex:"“They used the money they earned to buy a new watering can for their grandmother's garden.”", hint:"Check the very last sentence."},
+   {q:"How much did one cup of lemonade cost?", c:["Fifty cents","One dollar","Twenty-five cents","Ten cents"], a:0, skill:"Reading — Details", ex:"“They charged fifty cents a cup.”", hint:"The price is in the second sentence."}]},
+ {title:"The Night Owl", text:"Most birds sleep at night, but the owl wakes up when the sun goes down. Its big eyes help it see in the dark, and its soft feathers let it fly without making a sound. All night, the owl hunts for mice in the quiet fields while the rest of the farm sleeps.", qs:[
+   {q:"When does the owl wake up?", c:["When the sun goes down","At breakfast time","At noon","When it rains"], a:0, skill:"Reading — Details", ex:"“The owl wakes up when the sun goes down.”", hint:"The answer is in the first sentence."},
+   {q:"How do the owl's soft feathers help it hunt?", c:["They let it fly without making a sound","They keep it warm in winter","They help it see in the dark","They scare the mice away"], a:0, skill:"Reading — Details", ex:"“Its soft feathers let it fly without making a sound” — so the mice never hear it coming.", hint:"What can the owl do because its feathers are soft?"},
+   {q:"Which sentence best tells the main idea?", c:["Owls are built for hunting at night","Mice live in fields","Farms are quiet places","Birds sleep a lot"], a:0, skill:"Reading — Main Idea", ex:"Big eyes for the dark and silent feathers are both about hunting at night — that's the main idea.", hint:"What is the whole passage mostly about?"}]}
+];
+var JR_PASS3 = [
+ {title:"The Bridge Builders", text:"At science camp, Maya's team had one job: build a bridge across the stream using only sticks, string, and tape. Their first bridge sagged in the middle and dropped their toy car into the water. “The middle needs support,” said their counselor. So they tied a tall stick tower on each bank and hung string from the towers to hold up the middle, just like a real suspension bridge. On the second try, the car rolled across without a wobble. Maya's team cheered — they had not just built a bridge, they had learned why real bridges are shaped the way they are.", qs:[
+   {q:"What was wrong with the team's first bridge?", c:["It sagged in the middle and dropped the toy car","It was too short to reach across","The string kept breaking","It was built on the wrong stream"], a:0, skill:"Reading — Details", ex:"“Their first bridge sagged in the middle and dropped their toy car into the water.”", hint:"What happened to the toy car on the first try?"},
+   {q:"How did the team fix the bridge?", c:["They added towers and string to hold up the middle","They used stronger tape only","They moved to a narrower stream","They built it out of rocks"], a:0, skill:"Reading — Details", ex:"They “tied a tall stick tower on each bank and hung string from the towers to hold up the middle.”", hint:"What did the towers and string do?"},
+   {q:"What did Maya's team learn from the project?", c:["Why real bridges are shaped the way they are","How to tie knots quickly","That toy cars float","That science camp is easy"], a:0, skill:"Reading — Main Idea", ex:"The last sentence says they “learned why real bridges are shaped the way they are.”", hint:"Read the last sentence again — it sums everything up."}]},
+ {title:"The Seed That Traveled", text:"A single dandelion seed can travel for miles on the wind. Its tiny white parachute catches every breeze, lifting it over fences, rivers, and roads. When the wind finally rests, the seed drifts down to the soil. If it lands in a sunny spot with water nearby, it will grow into a new dandelion by summer. That is how one plant in a garden can become a hundred plants across a whole town — without ever moving its roots.", qs:[
+   {q:"How does a dandelion seed travel?", c:["It floats on the wind with a tiny parachute","Birds carry it in their beaks","It rolls along the ground","Rivers wash it away"], a:0, skill:"Reading — Details", ex:"“Its tiny white parachute catches every breeze, lifting it over fences, rivers, and roads.”", hint:"What part of the seed catches the breeze?"},
+   {q:"What does a landed seed need to grow?", c:["A sunny spot with water nearby","A fence to climb","Deep shade and dry soil","A garden full of other seeds"], a:0, skill:"Reading — Details", ex:"“If it lands in a sunny spot with water nearby, it will grow.”", hint:"Find the sentence that starts with “If it lands…”"},
+   {q:"Why does the author say one plant can become a hundred “without ever moving its roots”?", c:["Its seeds travel and grow into new plants in new places","The plant walks to new gardens","Gardeners dig it up and share it","Its roots grow a hundred feet long"], a:0, skill:"Reading — Inference", ex:"The plant itself stays put — its seeds do the traveling and grow into new plants.", hint:"What travels — the plant, or something the plant makes?"}]},
+ {title:"The Librarian's Cart", text:"Every morning, Mr. Alvarez pushed the library cart from classroom to classroom, its wheels squeaking like a family of mice. Students could trade a book they had finished for a new one right at their door. When one wheel finally fell off, the whole school felt it — no cart meant no new books for a week. So the fifth graders held a bake sale, raised the money for a repair, and presented Mr. Alvarez with a fixed cart and a card signed by every class. The squeak was gone, but Mr. Alvarez said he almost missed it: “That squeak told every student that stories were on the way.”", qs:[
+   {q:"Why did the fifth graders hold a bake sale?", c:["To raise money to repair the library cart","To buy snacks for the library","To pay for new books only","To thank Mr. Alvarez with a party"], a:0, skill:"Reading — Cause & Effect", ex:"“The fifth graders held a bake sale, raised the money for a repair.”", hint:"What broke, and what did the bake sale money pay for?"},
+   {q:"What happened when the cart's wheel fell off?", c:["Students had no new books for a week","The library closed forever","Mr. Alvarez retired","The books were moved to the gym"], a:0, skill:"Reading — Details", ex:"“No cart meant no new books for a week.”", hint:"Look for the words “no cart meant…”"},
+   {q:"Why did Mr. Alvarez say he almost missed the squeak?", c:["The squeak told students that stories were on the way","He liked loud noises","The new wheel was too quiet to hear","He wanted the cart to break again"], a:0, skill:"Reading — Inference", ex:"His own words: “That squeak told every student that stories were on the way.”", hint:"Read his exact words at the end of the passage."}]}
+];
+var JR_EDIT2 = [
+ {q:"Which sentence is written correctly?", c:["my dog likes to run.","My dog likes to run.","my Dog likes to run","My dog likes to run"], a:1, skill:"Editing — Capitals & Periods", ex:"A sentence starts with a capital letter and ends with a period.", hint:"Check the first letter and the mark at the end."},
+ {q:"Which sentence is written correctly?", c:["We went to the park","we went to the park.","We went to the park.","We Went To The Park."], a:2, skill:"Editing — Capitals & Periods", ex:"“We went to the park.” starts with a capital W and ends with a period.", hint:"One choice starts with a capital AND ends with a period."},
+ {q:"Which name is written correctly?", c:["mr. lee","Mr. Lee","mr. Lee","MR LEE"], a:1, skill:"Editing — Capital Names", ex:"Names start with capital letters: Mr. Lee.", hint:"Every part of a person's name gets a capital letter."},
+ {q:"Which sentence asks a question the right way?", c:["Can I have a turn.","Can I have a turn?","can I have a turn?","Can i have a turn?"], a:1, skill:"Editing — Question Marks", ex:"A question ends with a question mark, and “I” is always capitalized.", hint:"Questions end with a special mark. Which one has it — and a capital I?"},
+ {q:"Which sentence is written correctly?", c:["I like apples bananas and grapes.","I like apples, bananas, and grapes.","I like, apples bananas and, grapes.","I like apples bananas, and grapes"], a:1, skill:"Editing — Commas in a List", ex:"Commas separate the things in a list: apples, bananas, and grapes.", hint:"Put a comma after each thing in the list."},
+ {q:"Choose the correct sentence.", c:["The cat run fast.","The cats runs fast.","The cat runs fast.","The cat running fast."], a:2, skill:"Editing — Verb Agreement", ex:"One cat runs — “The cat runs fast.”", hint:"One cat needs the verb with the -s: runs."},
+ {q:"Which sentence is written correctly?", c:["On monday we have art class.","On Monday we have art class.","On Monday we have Art Class.","on Monday we have art class."], a:1, skill:"Editing — Capital Days", ex:"Days of the week start with a capital letter: Monday.", hint:"Days are special names — they get capital letters."},
+ {q:"Choose the correct sentence.", c:["She have a new bike.","She has a new bike","She haves a new bike.","She has a new bike."], a:3, skill:"Editing — Verb Agreement", ex:"“She has” is correct, and the sentence needs its period.", hint:"With “she,” the word is “has” — then check the ending mark."}
+];
+var JR_EDIT3 = [
+ {q:"Which sentence uses commas correctly?", c:["For the trip, we packed sandwiches juice, and apples.","For the trip, we packed sandwiches, juice, and apples.","For the trip we packed, sandwiches, juice and apples.","For the trip, we packed sandwiches juice and, apples."], a:1, skill:"Editing — Commas", ex:"Each item in the list gets its own comma: sandwiches, juice, and apples.", hint:"Count the items in the list — each one needs a comma after it."},
+ {q:"Which sentence is written correctly?", c:["The dogs bone is in the yard.","The dog's bone is in the yard.","The dogs' bone is in the yard.","The dog bone's is in the yard."], a:1, skill:"Editing — Apostrophes", ex:"The bone belongs to one dog: dog's.", hint:"One dog owns the bone. The apostrophe goes right after “dog.”"},
+ {q:"Which word is the correct contraction for “can not”?", c:["can't","cant","cann'ot","can'nt"], a:0, skill:"Editing — Contractions", ex:"“Can not” squeezes into “can't” — the apostrophe replaces the missing letters.", hint:"The apostrophe takes the place of the letters that left."},
+ {q:"Which sentence is written correctly?", c:["We visited the brooklyn bridge in May.","We visited the Brooklyn Bridge in may.","We visited the Brooklyn Bridge in May.","we visited the Brooklyn Bridge in May."], a:2, skill:"Editing — Capitalization", ex:"Brooklyn Bridge is a place name and May is a month — both are capitalized, and so is the first word.", hint:"Place names AND months get capital letters."},
+ {q:"Which word completes the sentence? “Yesterday, we ___ to the museum.”", c:["go","went","goes","going"], a:1, skill:"Editing — Verb Tense", ex:"“Yesterday” means past tense: we went.", hint:"The action already happened. Which word tells that?"},
+ {q:"Which is the BEST way to combine these sentences? “The rain fell. The game was canceled.”", c:["The rain fell the game was canceled.","Because the rain fell, the game was canceled.","The rain fell, game canceled.","The game was canceled rain fell."], a:1, skill:"Editing — Combining Sentences", ex:"“Because the rain fell…” shows why the game was canceled, in one smooth sentence.", hint:"The rain is the reason. Start with the word “Because.”"},
+ {q:"Which word completes the sentence? “We are going to ___ house for dinner.”", c:["their","there","they're","theirs"], a:0, skill:"Editing — Homophones", ex:"“Their” shows the house belongs to them.", hint:"The house belongs to someone — you need the owning word."},
+ {q:"Which sentence is punctuated correctly?", c:["After lunch we played outside.","After lunch, we played outside.","After, lunch we played outside.","After lunch we, played outside."], a:1, skill:"Editing — Commas", ex:"A comma follows the opening phrase “After lunch.”", hint:"Take a breath after the opening words — that's where the comma goes."},
+ {q:"Choose the correct sentence.", c:["The team are excited about the race.","The team is excited about the race.","The team be excited about the race.","The team were be excited about the race."], a:1, skill:"Editing — Verb Agreement", ex:"“Team” works as one group here, so it takes “is.”", hint:"The team acts as one group — one group takes “is.”"},
+ {q:"Which sentence is written correctly?", c:["“Let's race,” said Mia.","“Let's race” said Mia.","Let's race, “said Mia.”","“Lets race,” said Mia."], a:0, skill:"Editing — Quotation Marks", ex:"The spoken words sit inside quotation marks, with a comma before the closing mark: “Let's race,” said Mia.", hint:"Mia's exact words go inside the marks — and “let's” needs its apostrophe."}
+];
+
+function jrMath1(){
+  var t = ri(1,7), a, b, ans, ch;
+  switch(t){
+    case 1: ans = ri(3,12);
+      return jrQ("How many stars can you count?\n" + "★".repeat(ans), jrChoices(ans, 4), "Math — Counting",
+        "Point to each star and count: there are " + ans + " stars.", "Touch each star as you count out loud: 1, 2, 3…");
+    case 2: a = ri(3,28);
+      if(Math.random() < 0.5) return jrQ("What number comes just AFTER " + a + "?", jrChoices(a+1, 4), "Math — Number Order",
+        "Count up by one: " + a + ", " + (a+1) + ". The number after " + a + " is " + (a+1) + ".", "Say the counting numbers and listen for the one right after " + a + ".");
+      return jrQ("What number comes just BEFORE " + a + "?", jrChoices(a-1, 4), "Math — Number Order",
+        "Count back by one: " + (a-1) + ", " + a + ". The number before " + a + " is " + (a-1) + ".", "Count backwards one step from " + a + ".");
+    case 3: a = ri(2,15); b = ri(1, 20-a); ans = a+b;
+      return jrQ("What is " + a + " + " + b + "?", jrChoices(ans, 4), "Math — Adding to 20",
+        "Start at " + a + " and count up " + b + " more: you land on " + ans + ".", "Put " + a + " in your head, then count up " + b + " on your fingers.");
+    case 4: a = ri(6,20); b = ri(1, a-2); ans = a-b;
+      return jrQ("What is " + a + " − " + b + "?", jrChoices(ans, 4), "Math — Subtracting to 20",
+        "Start at " + a + " and count back " + b + ": you land on " + ans + ".", "Count backwards from " + a + ", one step at a time, " + b + " steps.");
+    case 5: a = ri(5,29); do { b = ri(5,29); } while(b === a);
+      var big = Math.max(a,b), small = Math.min(a,b);
+      var pool = [big, small];
+      [big+2, big+5, small+3, big+10, small+6, small-2].forEach(function(v){ if(v > 0 && pool.indexOf(v) === -1 && pool.length < 4) pool.push(v); });
+      var cs = shuffle(pool);
+      return jrQ("Which number is BIGGER: " + a + " or " + b + "?", {c:cs.map(String), a:cs.indexOf(big)}, "Math — Comparing Numbers",
+        big + " is bigger than " + small + ". On a number line, " + big + " is farther along.", "Find both numbers on a number line in your head — the one farther to the right is bigger.");
+    case 6: return jrBank(jrPick(JR_SHAPES));
+    default: var total = jrPick([10,10,12,15,20]); a = ri(2, total-2); ans = total - a;
+      return jrQ(a + " + ___ = " + total + ". What number is missing?", jrChoices(ans, 4), "Math — Number Bonds",
+        a + " needs " + ans + " more to make " + total + ": " + a + " + " + ans + " = " + total + ".", "Count up from " + a + " to " + total + " on your fingers. How many fingers?");
+  }
+}
+function jrMath2(){
+  var t = ri(1,8), a, b, ans;
+  switch(t){
+    case 1: a = ri(15,70); b = ri(11, 99-a); ans = a+b;
+      return jrQ("What is " + a + " + " + b + "?", jrChoices(ans, 10), "Math — Adding to 100",
+        "Add the tens, then the ones: " + a + " + " + b + " = " + ans + ".", "Add tens first, then ones. Line the numbers up in your head.");
+    case 2: a = ri(35,99); b = ri(12, a-10); ans = a-b;
+      return jrQ("What is " + a + " − " + b + "?", jrChoices(ans, 10), "Math — Subtracting to 100",
+        "Subtract the tens, then the ones: " + a + " − " + b + " = " + ans + ".", "Take away the tens first, then the ones.");
+    case 3: var n, tens, ones;
+      do { n = ri(21,99); tens = Math.floor(n/10); ones = n % 10; } while(tens === ones || ones === 0);
+      if(Math.random() < 0.5){
+        var digs = [String(tens), String(ones)];
+        [tens+1 <= 9 ? tens+1 : tens-1, ones+2 <= 9 ? ones+2 : ones-2].forEach(function(d){ if(digs.indexOf(String(d)) === -1) digs.push(String(d)); });
+        for(var dd = 1; dd <= 9 && digs.length < 4; dd++){ if(digs.indexOf(String(dd)) === -1) digs.push(String(dd)); }
+        var cs3 = shuffle(digs.slice(0,4));
+        return jrQ("In the number " + n + ", which digit is in the TENS place?", {c:cs3, a:cs3.indexOf(String(tens))}, "Math — Place Value",
+          "In " + n + ", the " + tens + " sits in the tens place — it means " + (tens*10) + ".", "The tens place is the second digit from the right.");
+      }
+      return jrQ("In the number " + n + ", what is the value of the digit " + tens + "?", jrChoices(tens*10, 10), "Math — Place Value",
+        "The " + tens + " is in the tens place, so it is worth " + tens + " tens = " + (tens*10) + ".", "A digit in the tens place is worth ten times its face.");
+    case 4: var h = ri(1,12), nxt = h === 12 ? 1 : h+1;
+      if(Math.random() < 0.5){
+        var cs4 = shuffle([h+":00", h+":30", nxt+":00", nxt+":30"]);
+        return jrQ("The hour hand points at " + h + " and the minute hand points at 12. What time is it?", {c:cs4, a:cs4.indexOf(h+":00")}, "Math — Telling Time",
+          "Minute hand on 12 means exactly on the hour: " + h + ":00.", "When the long minute hand points straight up at 12, the time is exactly the hour.");
+      }
+      var cs5 = shuffle([h+":30", h+":00", nxt+":30", h+":15"]);
+      return jrQ("It is half past " + h + ". What time is it?", {c:cs5, a:cs5.indexOf(h+":30")}, "Math — Telling Time",
+        "Half past " + h + " means 30 minutes after " + h + ":00 — that's " + h + ":30.", "“Half past” means the minute hand has gone halfway around: 30 minutes.");
+    case 5: var d = ri(1,4), nk = ri(0,3), pn = ri(0,4); ans = d*10 + nk*5 + pn;
+      var parts = [d + (d === 1 ? " dime" : " dimes")];
+      if(nk) parts.push(nk + (nk === 1 ? " nickel" : " nickels"));
+      if(pn) parts.push(pn + (pn === 1 ? " penny" : " pennies"));
+      return jrQ("You have " + parts.join(", ") + ". How many cents do you have in all?", jrChoices(ans, 6), "Math — Money",
+        "A dime is 10¢, a nickel is 5¢, a penny is 1¢: " + d + "×10 + " + nk + "×5 + " + pn + "×1 = " + ans + "¢.", "Count the dimes by 10s first, then the nickels by 5s, then the pennies.");
+    case 6: var step = jrPick([2,5,10]), st = step * ri(1,5); ans = st + step*3;
+      return jrQ("Count by " + step + "s: " + st + ", " + (st+step) + ", " + (st+step*2) + ", ___. What comes next?", jrChoices(ans, step), "Math — Skip Counting",
+        "Each number jumps by " + step + ": after " + (st+step*2) + " comes " + ans + ".", "Say the pattern out loud and keep jumping by " + step + ".");
+    case 7: a = ri(23,68); b = ri(14, 99-a);
+      if(Math.random() < 0.5) return jrQ("Mia has " + a + " stickers. She buys " + b + " more. How many stickers does she have now?", jrChoices(a+b, 10), "Math — Word Problems",
+        "She starts with " + a + " and gains " + b + " more: " + a + " + " + b + " = " + (a+b) + ".", "“Buys more” means add. " + a + " + " + b + " = ?");
+      var gone = ri(10, a-5), left = a - gone;
+      return jrQ("There were " + a + " birds in a tree. " + gone + " flew away. How many birds are left?", jrChoices(left, 10), "Math — Word Problems",
+        "Some flew away, so subtract: " + a + " − " + gone + " = " + left + ".", "“Flew away” means the number gets smaller — subtract.");
+    default: a = ri(15,89); ans = a + 10;
+      return jrQ("What number is 10 MORE than " + a + "?", jrChoices(ans, 10), "Math — Place Value",
+        "Adding 10 grows only the tens digit: " + a + " → " + ans + ".", "Keep the ones digit the same and bump the tens digit up by one.");
+  }
+}
+function jrMath3(){
+  var t = ri(1,8), a, b, ans;
+  switch(t){
+    case 1: a = ri(2,9); b = ri(2,9); ans = a*b;
+      return jrQ("What is " + a + " × " + b + "?", jrChoices(ans, a*2), "Math — Multiplication",
+        a + " × " + b + " = " + ans + ". Think of " + b + " groups of " + a + ".", "Skip-count by " + a + ", " + b + " times.");
+    case 2: a = ri(3,8); b = ri(3,9); ans = a*b;
+      return jrQ("There are " + a + " rows of " + b + " chairs. How many chairs are there in all?", jrChoices(ans, 8), "Math — Multiplication Word Problem",
+        "Rows × chairs per row: " + a + " × " + b + " = " + ans + " chairs.", "Equal rows mean multiply: rows times the chairs in each row.");
+    case 3: b = ri(2,9); ans = ri(2,9); a = b*ans;
+      return jrQ("What is " + a + " ÷ " + b + "?", jrChoices(ans, 4), "Math — Division",
+        b + " × " + ans + " = " + a + ", so " + a + " ÷ " + b + " = " + ans + ".", "Ask: “" + b + " times what equals " + a + "?”");
+    case 4: b = jrPick([2,3,4,5,6]); ans = ri(3,9); a = b*ans;
+      return jrQ(a + " cookies are shared equally among " + b + " friends. How many cookies does each friend get?", jrChoices(ans, 4), "Math — Division Word Problem",
+        "Sharing equally is division: " + a + " ÷ " + b + " = " + ans + " cookies each.", "Deal the cookies out one by one in your head until they are all shared.");
+    case 5: var fv = Math.random();
+      if(fv < 0.4){
+        var csf = shuffle(["1/2","1/3","2/3","3/4"]);
+        return jrQ("Which fraction means ONE HALF?", {c:csf, a:csf.indexOf("1/2")}, "Math — Fractions",
+          "One half is written 1/2: one part out of two equal parts.", "The bottom number tells how many equal parts. A half splits something into 2.");
+      } else if(fv < 0.7){
+        var k = ri(2,9); ans = k;
+        return jrQ("What is 1/2 of " + (2*k) + "?", jrChoices(ans, 4), "Math — Fractions",
+          "Half of " + (2*k) + " means split it into 2 equal groups: each group is " + k + ".", "Share " + (2*k) + " into 2 equal piles. How many in each pile?");
+      }
+      var csb = ["1/2","1/4","They are equal","You can't tell"];
+      return jrQ("Which fraction is BIGGER: 1/2 or 1/4?", {c:csb, a:0}, "Math — Fractions",
+        "1/2 is bigger. Cutting a pizza into 2 pieces makes bigger slices than cutting it into 4.", "Picture two pizzas: one cut into 2, one cut into 4. Which slice would you pick?");
+    case 6: a = ri(2,9); b = ri(2,9); ans = a*b;
+      return jrQ("A rectangle is " + a + " cm long and " + b + " cm wide. What is its area, in square cm?", jrChoices(ans, 8), "Math — Area",
+        "Area = length × width = " + a + " × " + b + " = " + ans + " square cm.", "Area counts the squares inside: multiply the two side lengths.");
+    case 7: a = ri(3,12); b = ri(2,9); ans = 2*(a+b);
+      return jrQ("A garden is " + a + " m long and " + b + " m wide. What is the distance all the way around it (its perimeter)?", jrChoices(ans, 6), "Math — Perimeter",
+        "Add all four sides: " + a + " + " + b + " + " + a + " + " + b + " = " + ans + " m.", "Perimeter is a walk around the edge — add every side.");
+    default: a = ri(120,480); b = ri(110,390); ans = a+b;
+      return jrQ("What is " + a + " + " + b + "?", jrChoices(ans, 20), "Math — Big Addition",
+        "Add the hundreds, then the tens, then the ones: " + a + " + " + b + " = " + ans + ".", "Work column by column from the right: ones, tens, hundreds.");
+  }
+}
+function jrReading(grade){
+  if(grade === 1){
+    if(Math.random() < 0.45) return jrBank(jrPick(JR_PHONICS));
+    var p1 = jrPick(JR_PASS1); var q1 = jrPick(p1.qs);
+    return jrBank(q1, "📖 " + p1.title + "\n\n" + p1.text);
+  }
+  var p = jrPick(grade === 2 ? JR_PASS2 : JR_PASS3);
+  var q = jrPick(p.qs);
+  return jrBank(q, "📖 " + p.title + "\n\n" + p.text);
+}
+function jrEditing(grade){
+  if(grade === 1) return jrBank(jrPick(JR_PHONICS));
+  return jrBank(jrPick(grade === 2 ? JR_EDIT2 : JR_EDIT3));
+}
+function jrQuestion(grade, kind){
+  if(kind === "math") return grade === 1 ? jrMath1() : grade === 2 ? jrMath2() : jrMath3();
+  if(kind === "reading") return jrReading(grade);
+  if(kind === "editing") return jrEditing(grade);
+  return grade === 1 ? jrMath1() : grade === 2 ? jrMath2() : jrMath3();
+}
+
+function buildSet(type, diff, count, pace, prof){
   var set = [];
+  var jr = isJunior(prof);
   for(var i=0;i<count;i++){
     var kind = type;
     if(type === "mixed" || type === "boss") kind = pick(["math","math","reading","editing"]);
-    if(kind === "math") set.push(normMath(mathQuestion(diff)));
+    if(jr) set.push(jrQuestion(prof.grade, kind));
+    else if(kind === "math") set.push(normMath(mathQuestion(diff)));
     else if(kind === "reading") set.push(readingQuestion());
     else set.push(editingQuestion());
   }
@@ -971,7 +1898,7 @@ function startQuiz(opts){
   quiz = {
     title: opts.title, set: opts.set, idx: 0, correct: 0, seconds: 0,
     mode: opts.mode, levelIdx: opts.levelIdx, answered: false,
-    onDone: opts.onDone, missedThis: []
+    onDone: opts.onDone, missedThis: [], streak: 0
   };
   showView("quiz");
   $("quiz-title").textContent = opts.title;
@@ -1052,11 +1979,17 @@ function answerQuestion(i, btn){
     }
   }
   if(right) quiz.correct++;
+  /* Correct answers celebrate (bigger on a 3+ streak). Wrong answers
+     get the encouraging "try again" treatment — the playful backfire
+     plus a gentle rising two-tone and a rotating kind message. Never
+     a boo: booing is social shaming and discourages kids from trying. */
+  if(right){ quiz.streak++; sfxCelebrate(quiz.streak >= 3 ? 1 : 0); }
+  else { quiz.streak = 0; sfxTryAgain(); }
   $("quiz-score").textContent = "✅ " + quiz.correct;
   var last = quiz.idx === quiz.set.length - 1;
   $("fb-slot").innerHTML =
     '<div class="feedback '+(right?'good':'bad')+'">' +
-    (right ? '✅ <b>Correct!</b> ' : '🏁 <b>Not quite.</b> The right answer is highlighted in green. ') +
+    (right ? '✅ <b>Correct!</b> ' : '💪 <b>'+esc(tryAgainMsg())+'</b> The right answer is highlighted in green. ') +
     esc(q.ex) +
     '<div class="mt"><button class="btn" id="q-next">'+(last ? "Finish 🏁" : "Next question →")+'</button></div></div>';
   $("q-next").addEventListener("click", function(){
@@ -1103,6 +2036,8 @@ function finishQuiz(){
       p.missed = p.missed.filter(function(m){ return !inSet[m.q] || stillMissed[m.q]; });
     }
     renderStats();
+    saveNote();
+    if(session.user) cloudSaveProfile(session.user);
   }
   var title = quiz.mode === "placement" ? "Placement Lap complete!"
     : quiz.mode === "boss" ? (stars > 0 ? "🏆 BOSS BEATEN!" : "Boss race finished")
@@ -1121,6 +2056,12 @@ function finishQuiz(){
     '<button class="btn" id="q-done-btn">Back to track map 🗺️</button>' +
     (quiz.mode === "level" || quiz.mode === "boss" ? '<button class="btn ghost" id="q-retry-btn">Race it again</button>' : '') +
     '</div></div>';
+  if(stars > 0){
+    /* A perfect run gets the biggest celebration of all. */
+    if(correct === total && total > 0) sfxCelebrate(2);
+    else sfxVictory();
+    sfxReward();
+  } else { sfxWrong(); }
   var mode = quiz.mode, li2 = quiz.levelIdx;
   $("q-done-btn").addEventListener("click", function(){ showView("map"); renderAll(); window.scrollTo(0,0); });
   var rb = $("q-retry-btn");
@@ -1148,12 +2089,12 @@ function showScreen(id){
   });
 }
 function showView(v){
-  ["map","quiz","sprint","garage","ranks","grownups"].forEach(function(x){
+  ["map","quiz","sprint","duel","garage","ranks","grownups"].forEach(function(x){
     $("view-"+x).classList.toggle("hidden", x !== v);
   });
   Array.prototype.forEach.call(document.querySelectorAll(".navbtn"), function(b){
     var bv = b.getAttribute("data-view");
-    b.classList.toggle("on", bv === v || (v === "quiz" && bv === "map") || (v === "sprint" && bv === "map"));
+    b.classList.toggle("on", bv === v || (v === "quiz" && bv === "map") || (v === "sprint" && bv === "map") || (v === "duel" && bv === "map"));
   });
   window.scrollTo(0,0);
 }
@@ -1162,10 +2103,16 @@ function renderStats(){
   $("st-xp").textContent = p.xp;
   $("st-coins").textContent = p.coins;
   $("st-streak").textContent = p.streak;
-  var th = THEMES[session.user.theme];
   $("st-driver").innerHTML = '<span style="display:inline-block;width:58px;vertical-align:-6px;margin-right:2px">'+carSVG(session.user.avatarCar)+'</span>' + esc(session.user.name);
-  $("world-title").textContent = th.world;
-  $("world-sub").textContent = th.sub;
+  var w = worldOf(session.user);
+  $("world-title").textContent = w.title;
+  $("world-sub").textContent = w.sub;
+  var jr = isJunior(session.user);
+  document.body.setAttribute("data-junior", jr ? String(session.user.grade) : "");
+  var fl = $("foot-line");
+  if(fl) fl.textContent = jr
+    ? "BrainPrix — Race. Build. Learn. · Foundation laps for young racers 🏁"
+    : "BrainPrix — Race. Build. Learn. · Built for the road to Stuyvesant 🏁";
   var av = session.user.avatarCar;
   $("my-ride").innerHTML = carSVG(av) +
     '<div style="margin-top:6px"><b>'+esc(carVariant(av.variant).name)+'</b> <span class="mut" style="font-size:15px">— your F1 car. Change the car or its colors in the Garage.</span></div>' +
@@ -1178,23 +2125,26 @@ function unlocked(i){
 }
 function renderMap(){
   var p = P(); if(!p) return;
+  var track = trackOf(session.user);
+  var jr = isJunior(session.user);
   var doneCount = Object.keys(p.done).length;
-  $("map-progress").textContent = doneCount + " of 20 levels complete";
+  $("map-progress").textContent = doneCount + " of " + track.length + " levels complete";
   var html = "";
-  TRACKS.forEach(function(tr, i){
+  track.forEach(function(tr, i){
     var isDone = !!p.done[i];
     var isOpen = unlocked(i);
     var isNext = isOpen && !isDone;
     var stars = p.stars[i] || 0;
+    var qn = tr.type === "boss" ? (jr ? 6 : 8) : (session.user.grade === 1 ? 4 : 5);
     var cls = "node" + (tr.type === "boss" ? " boss" : "") + (isDone ? " done" : isOpen ? " open" : "") + (isNext ? " next" : "");
     html += '<div class="node-row'+(i%2 ? " flip" : "")+'">' +
       '<button class="'+cls+'" data-level="'+i+'" '+(isOpen ? "" : "disabled")+' aria-label="Level '+(i+1)+': '+esc(tr.name)+'">' +
       '<span>'+(isDone ? "✅" : isOpen ? tr.icon : "🔒")+'</span><small>LVL '+(i+1)+'</small></button>' +
       '<div class="node-meta"><b>'+esc(tr.name)+'</b>' +
-      '<span>'+TYPE_LABEL[tr.type]+(tr.type === "boss" ? " · 8 questions" : " · 5 questions")+'</span>' +
+      '<span>'+TYPE_LABEL[tr.type]+' · '+qn+' questions</span>' +
       (stars ? '<div class="stars">'+"⭐".repeat(stars)+'</div>' : '') +
       '</div></div>';
-    if(i < TRACKS.length - 1) html += '<div class="node-row'+(i%2 ? " flip" : "")+'" style="padding:0"><div class="connector"></div></div>';
+    if(i < track.length - 1) html += '<div class="node-row'+(i%2 ? " flip" : "")+'" style="padding:0"><div class="connector"></div></div>';
   });
   $("maplist").innerHTML = html;
   Array.prototype.forEach.call(document.querySelectorAll("[data-level]"), function(b){
@@ -1232,7 +2182,8 @@ function renderQuests(){
       var qi = parseInt(b.getAttribute("data-claim"),10);
       p.questsClaimed[qi] = true;
       p.coins += questList()[qi].reward;
-      renderStats(); renderQuests();
+      sfxReward();
+      renderStats(); renderQuests(); saveNote();
       msg($("app-msg"), "🎉 Quest reward claimed! Coins added to your garage fund.", true);
     });
   });
@@ -1240,7 +2191,7 @@ function renderQuests(){
 function renderShop(){
   var p = P(); if(!p) return;
   if(session.user && session.user.avatarCar){
-    renderPicker("garage-car-picker", session.user.avatarCar, function(){ renderStats(); renderRanks(); });
+    renderPicker("garage-car-picker", session.user.avatarCar, function(){ renderStats(); renderRanks(); saveNote(); });
   }
   var html = "";
   SHOP.forEach(function(it){
@@ -1257,25 +2208,143 @@ function renderShop(){
       if(!it || p.coins < it.price) return;
       p.coins -= it.price;
       p.gear.push(it.id);
-      renderStats(); renderShop();
+      sfxReward();
+      renderStats(); renderShop(); saveNote();
       msg($("app-msg"), "🎉 " + it.name + " is yours!", true);
       window.scrollTo(0,0);
     });
   });
 }
 function renderRanks(){
-  var rows = profiles.map(function(pr){
-    var lvl = Object.keys(pr.prog.done).length + 1; if(lvl > 20) lvl = 20;
+  /* Local profiles merged with the cached cloud roster (cloud wins
+     on XP ties) so the leaderboard reflects every device, not just
+     racers created on this phone. */
+  var byName = {};
+  profiles.forEach(function(pr){ byName[pr.name.toLowerCase()] = pr; });
+  if(cloudRosterCache && cloudRosterCache.students){
+    cloudRosterCache.students.forEach(function(s){
+      var key = String(s.name || "").toLowerCase(); if(!key || byName[key]) return;
+      var fake = { name:s.name, age:0, grade:s.grade || 6, theme:s.theme || "racing",
+        avatarCar: s.avatarCar || {variant:"v1", body:"#e63329", accent:"#20232a", rim:"#d7dae0"},
+        prog: Object.assign(blankProgress(), { xp:s.xp||0, coins:s.coins||0, streak:s.streak||0,
+          done: (function(){ var d={}; for(var i=0;i<(s.levelsCompleted||0);i++) d[i]=true; return d; })() }) };
+      byName[key] = fake;
+    });
+  }
+  var rows = Object.keys(byName).map(function(k){ return byName[k]; }).map(function(pr){
+    var tl = trackOf(pr).length;
+    var lvl = Object.keys(pr.prog.done).length + 1; if(lvl > tl) lvl = tl;
     return {name:pr.name, theme:pr.theme, xp:pr.prog.xp, streak:pr.prog.streak, lvl:lvl, me: session.user === pr, avatarCar:pr.avatarCar};
   }).sort(function(a,b){ return b.xp - a.xp; });
   $("lb-body").innerHTML = rows.map(function(r, i){
     return '<tr class="'+(r.me ? "me" : "")+'"><td>'+(i+1)+'</td><td><span class="lb-car">'+carSVG(r.avatarCar)+'</span>'+(i===0?"👑 ":"")+esc(r.name)+(r.me?" (you)":"")+'</td><td>'+THEMES[r.theme].icon+' '+esc(r.theme)+'</td><td>Level '+r.lvl+'</td><td>'+r.xp+'</td><td>'+r.streak+' days</td></tr>';
   }).join("");
 }
+var bpRosterFetching = false;
+/* The cloud roster is gated by the backend's grown-ups password.
+   It is typed here, kept in session memory only (bpAuntKey), and
+   never stored in the page or on the device. */
+function showAuntUnlock(note, wrong){
+  if(!note) return;
+  note.innerHTML = '<div class="err">🔒 <b>Cloud roster is locked.</b> ' +
+    (wrong ? "That password didn't match the cloud's grown-ups password — try again. " : "") +
+    'Type the grown-ups password (the AUNT_PASSWORD set in the BrainPrix Cloud backend) to load every racer from the cloud. Local racers on this device are shown below either way.</div>' +
+    '<div class="rowflex mt"><input type="password" id="grow-aunt-pass" placeholder="Grown-ups password" autocomplete="off" style="max-width:280px">' +
+    '<button class="btn small" id="btn-grow-unlock">Unlock cloud roster</button></div>';
+  var inp = $("grow-aunt-pass"), btn = $("btn-grow-unlock");
+  function go(){
+    var v = inp ? inp.value.trim() : "";
+    if(!v) return;
+    bpAuntKey = v;
+    refreshGrownupsFromCloud(true);
+  }
+  if(btn) btn.addEventListener("click", go);
+  if(inp) inp.addEventListener("keydown", function(e){ if(e.key === "Enter") go(); });
+}
+function refreshGrownupsFromCloud(manual){
+  var note = $("grow-cloud-note"), meta = $("grow-roster-meta");
+  if(!cloudEnabled()){
+    if(note) note.innerHTML = '<div class="err">💾 <b>Showing this device only.</b> Cloud sync is not connected yet, so racers who play on other phones won\'t appear here. Once the cloud backend is connected, this view loads every student from the server automatically.</div>';
+    if(meta) meta.textContent = profiles.length + " racer(s) on this device";
+    return Promise.resolve(false);
+  }
+  if(!bpAuntKey){
+    showAuntUnlock(note, false);
+    if(meta) meta.textContent = profiles.length + " racer(s) on this device · cloud roster locked";
+    renderGrownups();
+    return Promise.resolve(false);
+  }
+  if(bpRosterFetching) return Promise.resolve(false);
+  bpRosterFetching = true;
+  if(note) note.innerHTML = '<div class="ok">☁️ Loading the class roster from the cloud…</div>';
+  return cloudFetchRoster().then(function(students){
+    bpRosterFetching = false;
+    if(note) note.innerHTML = '<div class="ok">☁️ <b>Cloud roster loaded</b> — every student below syncs from their own phone or tablet. Last updated just now.</div>';
+    if(meta) meta.textContent = students.length + " student(s) in the cloud";
+    renderGrownups(); renderRanks();
+    return true;
+  }).catch(function(err){
+    bpRosterFetching = false;
+    if(err && /Wrong aunt password/.test(String(err.message || ""))){
+      bpAuntKey = "";
+      showAuntUnlock(note, true);
+      if(meta) meta.textContent = profiles.length + " racer(s) on this device · cloud roster locked";
+      renderGrownups();
+      return false;
+    }
+    var cached = cloudRosterCache && cloudRosterCache.students;
+    if(note) note.innerHTML = cached
+      ? '<div class="err">📴 Couldn\'t reach the cloud just now — showing the last roster this phone downloaded. Tap Refresh when you\'re back online.</div>'
+      : '<div class="err">📴 Couldn\'t reach the cloud just now. Local racers on this device are shown below — tap Refresh to try the cloud again.</div>';
+    if(meta && cached) meta.textContent = cached.length + " student(s) · cached roster";
+    if(cached){ renderGrownups(); renderRanks(); }
+    return false;
+  });
+}
+function grownupsRosterList(){
+  /* Unified roster: local profiles first (full detail), then any
+     cloud-only students Diana hasn't got on this device. */
+  var list = profiles.map(function(pr){ return { pr:pr, cloud:null }; });
+  var seen = {}; profiles.forEach(function(pr){ seen[pr.name.toLowerCase()] = true; });
+  if(cloudEnabled() && cloudRosterCache && cloudRosterCache.students){
+    cloudRosterCache.students.forEach(function(s){
+      var key = String(s.name || "").toLowerCase();
+      if(!key || seen[key]) return;
+      seen[key] = true;
+      var fake = { name:s.name, age:0, grade:s.grade || 6, theme:s.theme || "racing",
+        avatarCar: s.avatarCar || {variant:"v1", body:"#e63329", accent:"#20232a", rim:"#d7dae0"},
+        prog: Object.assign(blankProgress(), { xp:s.xp||0, coins:s.coins||0, streak:s.streak||0,
+          sprintBest:0, pace:s.pace||"steady", placementDone:true, lastPlayed:s.lastActive||null,
+          skills: s.skills || {},
+          done: (function(){ var d={}; for(var i=0;i<(s.levelsCompleted||0);i++) d[i]=true; return d; })() }) };
+      list.push({ pr:fake, cloud:s });
+    });
+  }
+  return list;
+}
 function renderGrownups(){
+  var roster = grownupsRosterList();
+  var note = $("grow-cloud-note"), meta = $("grow-roster-meta");
+  if(note && !note.innerHTML){
+    if(!cloudEnabled()) note.innerHTML = '<div class="err">💾 <b>Showing this device only.</b> Cloud sync is not connected yet, so racers who play on other phones won\'t appear here. Once the cloud backend is connected, this view loads every student from the server automatically.</div>';
+    else if(cloudRosterCache) note.innerHTML = '<div class="ok">☁️ Showing the cloud roster (cached on this phone). Tap Refresh for the latest.</div>';
+  }
+  if(meta && !meta.textContent) meta.textContent = roster.length + " racer(s)";
+  /* Grade summary strip */
+  var byGrade = {};
+  roster.forEach(function(item){ var g = item.pr.grade || 0; byGrade[g] = (byGrade[g] || 0) + 1; });
+  var gradeKeys = Object.keys(byGrade).sort(function(a,b){ return a-b; });
   var html = "";
-  if(!profiles.length) html = '<p class="mut" style="font-weight:600">No racers have signed up yet. When a student creates their own profile, their progress, accuracy and weak spots will show up here.</p>';
-  profiles.forEach(function(pr){
+  if(gradeKeys.length){
+    html += '<div class="card" style="padding:14px 16px;box-shadow:none;grid-column:1/-1"><b>Progress by grade:</b> ' +
+      gradeKeys.map(function(g){
+        var jr = (+g >= 1 && +g <= 3);
+        return 'Grade ' + g + ' (' + (jr ? "Junior" : "Stuy") + '): ' + byGrade[g] + ' racer' + (byGrade[g] > 1 ? "s" : "");
+      }).join(" · ") + '</div>';
+  }
+  if(!roster.length) html += '<p class="mut" style="font-weight:600">No racers have signed up yet. When a student creates their own profile, their progress, accuracy and weak spots will show up here.</p>';
+  roster.forEach(function(item){
+    var pr = item.pr, cloudRow = item.cloud;
     var g = pr.prog;
     var skills = Object.keys(g.skills);
     var weak = skills.filter(function(s){ var v = g.skills[s]; return v.total >= 2 && v.right/v.total < 0.6; });
@@ -1283,9 +2352,14 @@ function renderGrownups(){
       : g.pace === "turbo" ? "Accelerated — harder sets, paid hints, skips ahead"
       : g.pace === "support" ? "Supported — hints & worked examples shown, untimed practice, smaller steps, extra review via Rematch"
       : "Standard — balanced sets, free hints";
+    var trackLabel = isJunior(pr)
+      ? "Junior Track — Grade " + pr.grade + " foundations (feeds the Stuy track later)"
+      : "Stuy Track — Grade " + pr.grade;
     html += '<div class="card" style="padding:16px;box-shadow:none">' +
-      '<h3 style="margin:0">'+THEMES[pr.theme].icon+' '+esc(pr.name)+' <span class="mut" style="font-size:15px">· age '+pr.age+' · grade '+pr.grade+'</span></h3>' +
-      '<p style="font-weight:600;margin:8px 0 2px">Levels done: <b>'+Object.keys(g.done).length+' / 20</b> · XP: <b>'+g.xp+'</b> · Best Lap Sprint: <b>'+g.sprintBest+'</b></p>' +
+      '<h3 style="margin:0">'+THEMES[pr.theme].icon+' '+esc(pr.name)+' <span class="mut" style="font-size:15px">'+(pr.age ? '· age '+pr.age+' ' : '')+'· grade '+pr.grade+'</span></h3>' +
+      '<p style="font-weight:600;margin:8px 0 2px">Levels done: <b>'+Object.keys(g.done).length+' / '+trackOf(pr).length+'</b> · XP: <b>'+g.xp+'</b> · Coins: <b>'+(g.coins||0)+' 🪙</b> · 🔥 Streak: <b>'+(g.streak||0)+'</b> · Best Lap Sprint: <b>'+g.sprintBest+'</b></p>' +
+      '<p style="font-weight:600;margin:2px 0">Last active: <b>'+(cloudRow && cloudRow.lastActive ? esc(String(cloudRow.lastActive)) : (g.lastPlayed ? esc(String(g.lastPlayed)) : "—"))+'</b>'+(cloudRow ? ' · <span class="chip">☁️ Cloud</span>' : ' · <span class="chip">💾 This device</span>')+'</p>' +
+      '<p style="font-weight:600;margin:2px 0">Track: <b>'+trackLabel+'</b></p>' +
       '<p style="font-weight:600;margin:2px 0">Pace (grown-ups only): <b>'+paceLabel+'</b></p>' +
       (skills.length ? skills.map(function(s){
           var v = g.skills[s]; var pct = Math.round(v.right/v.total*100);
@@ -1309,9 +2383,11 @@ function levelDiff(i, p){
 }
 function startLevel(i){
   var p = P(); if(!p) return;
-  var tr = TRACKS[i];
+  var tr = trackOf(session.user)[i];
+  if(!tr) return;
   var isBoss = tr.type === "boss";
-  var set = buildSet(tr.type, levelDiff(i, p), isBoss ? 8 : 5, p.pace);
+  var count = isBoss ? (isJunior(session.user) ? 6 : 8) : (session.user.grade === 1 ? 4 : 5);
+  var set = buildSet(tr.type, levelDiff(i, p), count, p.pace, session.user);
   startQuiz({
     title: "Lvl " + (i+1) + " · " + tr.name + (isBoss ? " — BOSS RACE" : ""),
     set: set, mode: isBoss ? "boss" : "level", levelIdx: i
@@ -1321,22 +2397,42 @@ function startPlacement(profile){
   session.user = profile;
   showScreen("screen-app");
   renderAll();
-  var set = buildSet("mixed", 2, 5, "steady");
+  var set = buildSet("mixed", 2, 5, "steady", profile);
   startQuiz({title:"🏁 Placement Lap — show us your speed!", set:set, mode:"placement", levelIdx:-1});
 }
 
 /* ============================== SPRINT ============================== */
 var sprint = null;
+var sprintFbTimer = null;
+function sprintFbShow(){
+  var fb = $("sprint-fb"); if(!fb) return;
+  fb.textContent = "💪 " + tryAgainMsg();
+  fb.classList.remove("hidden");
+  if(sprintFbTimer) clearTimeout(sprintFbTimer);
+  sprintFbTimer = setTimeout(function(){ fb.classList.add("hidden"); }, 2000);
+}
+function sprintFbHide(){
+  var fb = $("sprint-fb"); if(!fb) return;
+  fb.classList.add("hidden");
+  if(sprintFbTimer){ clearTimeout(sprintFbTimer); sprintFbTimer = null; }
+}
+function sprintQuestion(){
+  var u = session.user;
+  if(isJunior(u)) return jrQuestion(u.grade, "math");
+  return normMath(mathQuestion(levelDiff(5, P())));
+}
 function startSprint(){
   var p = P(); if(!p) return;
-  sprint = {left:60, score:0, q:normMath(mathQuestion(levelDiff(5,p))), timer:null, done:false};
+  sprint = {left:60, score:0, streak:0, q:sprintQuestion(), timer:null, done:false};
   showView("sprint");
+  sprintFbHide();
   $("sprint-score").textContent = "0";
   $("sprint-clock").textContent = "60";
   renderSprintQ();
   sprint.timer = setInterval(function(){
     sprint.left--;
     $("sprint-clock").textContent = sprint.left;
+    if(sprint.left <= 3 && sprint.left > 0) sfxBeep(false);
     if(sprint.left <= 0) endSprint();
   }, 1000);
 }
@@ -1353,9 +2449,9 @@ function renderSprintQ(){
       var pr = P();
       if(!pr.skills[q.skill]) pr.skills[q.skill] = {right:0,total:0};
       pr.skills[q.skill].total++; pr.quests.answered++;
-      if(i === q.a){ sprint.score++; pr.skills[q.skill].right++; $("sprint-score").textContent = sprint.score; }
-      else if(pr.missed.length < 60 && !pr.missed.some(function(m){return m.q===q.q;})) pr.missed.push(q);
-      sprint.q = normMath(mathQuestion(levelDiff(5, P())));
+      if(i === q.a){ sprint.score++; sprint.streak++; pr.skills[q.skill].right++; $("sprint-score").textContent = sprint.score; sprintFbHide(); sfxCelebrate(sprint.streak >= 3 ? 1 : 0, true); }
+      else { sprint.streak = 0; sfxTryAgain(true); sprintFbShow(); if(pr.missed.length < 60 && !pr.missed.some(function(m){return m.q===q.q;})) pr.missed.push(q); }
+      sprint.q = sprintQuestion();
       renderSprintQ();
     });
   });
@@ -1364,11 +2460,15 @@ function endSprint(){
   if(!sprint || sprint.done) return;
   sprint.done = true;
   clearInterval(sprint.timer);
+  sprintFbHide();
+  sfxBeep(true);
+  if(sprint.score > 0) sfxReward();
   var p = P();
   var coins = sprint.score * 2;
   p.coins += coins; p.xp += sprint.score * 5; p.quests.sprints++;
   if(sprint.score > p.sprintBest) p.sprintBest = sprint.score;
-  renderStats();
+  renderStats(); saveNote();
+  if(session.user) cloudSaveProfile(session.user);
   $("sprint-card").innerHTML = '<div class="center"><div class="result-big">⏱️</div>' +
     '<h2 style="font-size:30px;margin:4px 0">Time! Lap complete.</h2>' +
     '<p style="font-size:19px;font-weight:600">You answered <b>'+sprint.score+'</b> correctly in 60 seconds.</p>' +
@@ -1392,16 +2492,24 @@ function bindSprintQuits(){
 "use strict";
 /* ============================== AUTH ============================== */
 function renderTiles(){
+  var clb = $("cloud-login-box");
+  if(clb) clb.classList.toggle("hidden", !cloudEnabled());
+  var fen = $("fg-email-note");
+  if(fen) fen.textContent = cloudEnabled()
+    ? "We'll email a reset code to the address saved on the account."
+    : "Email reset turns on when the cloud is connected — the recovery code below works right now, even offline.";
   var html = "";
   if(!profiles.length){
-    html = '<p class="mut" style="font-weight:600;margin-top:12px">No racers yet — be the first! Create your account in the sign-up card, pick your F1 car, and set your colors. 🏁</p>';
+    html = cloudEnabled()
+      ? '<p class="mut" style="font-weight:600;margin-top:12px">No racers on this device yet. Already have an account? Use the ☁️ cloud login below — your progress follows you. New here? Create your account in the sign-up card. 🏁</p>'
+      : '<p class="mut" style="font-weight:600;margin-top:12px">No racers yet — be the first! Create your account in the sign-up card, pick your F1 car, and set your colors. 🏁</p>';
   }
   profiles.forEach(function(pr, i){
     var done = Object.keys(pr.prog.done).length;
     html += '<button class="tile" data-tile="'+i+'">' +
       '<span class="carav">'+carSVG(pr.avatarCar)+'</span>' +
       '<span><span class="tname">'+esc(pr.name)+'</span><br>' +
-      '<span class="tsub">Grade '+pr.grade+' · '+THEMES[pr.theme].world+' · '+done+'/20 levels · '+pr.prog.xp+' XP</span></span>' +
+      '<span class="tsub">Grade '+pr.grade+' · '+worldOf(pr).title+' · '+done+'/'+trackOf(pr).length+' levels · '+pr.prog.xp+' XP</span></span>' +
       '<span style="margin-left:auto;font-size:20px">→</span></button>';
   });
   $("profile-tiles").innerHTML = html;
@@ -1415,7 +2523,7 @@ function renderTiles(){
       $("login-pass").placeholder = "Your password";
       $("btn-login-go").textContent = "Start engine 🏎️";
       $("btn-forgot").classList.remove("hidden");
-      $("forgot-box").classList.add("hidden");
+      $("forgot-panel").classList.add("hidden");
       $("login-pass").value = "";
       $("login-pass").focus();
     });
@@ -1423,35 +2531,223 @@ function renderTiles(){
 }
 function enterApp(pr){
   session.user = pr;
+  /* Stay signed in on this device until an explicit Log Out. */
+  if(pr.name !== "Grown-up guest") bpSetSession(pr.name);
+  try{ bpLastSavedJSON = JSON.stringify(pr.prog) + JSON.stringify(pr.avatarCar); }catch(e){}
+  bpSaveLocal();
+  updateSyncChip();
+  flushCloudQueue();
+  if(cloudEnabled() && pr.name !== "Grown-up guest") cloudSaveProfile(pr);
   showScreen("screen-app");
   renderAll();
   if(!pr.prog.placementDone){
     msg($("app-msg"), "🏁 One quick Placement Lap first — 5 questions so BrainPrix can set your difficulty just right.", true);
     setTimeout(function(){
-      startQuiz({title:"🏁 Placement Lap — show us your speed!", set:buildSet("mixed",2,5,"steady"), mode:"placement", levelIdx:-1});
+      startQuiz({title:"🏁 Placement Lap — show us your speed!", set:buildSet("mixed",2,5,"steady", pr), mode:"placement", levelIdx:-1});
     }, 600);
   } else {
     showView("map");
   }
 }
+/* Cloud login by name+password: verifies against the server, pulls
+   the full state, and MERGES with any local progress under the same
+   name so a migrating kid never loses XP. Falls back to the local
+   password check when the server is unreachable. */
+function doCloudLogin(name, pw, localProfile){
+  msg($("auth-msg"), "☁️ Checking the cloud for " + esc(name) + "…", true);
+  return cloudLogin(name, pw).then(function(res){
+    if(res && res.ok && res.profile){
+      var pr = applyServerProfile(res.profile, res.state, pw);
+      /* If local progress was ahead of the server, push the merge up. */
+      if(localProfile && pr === localProfile) cloudSaveProfile(pr);
+      else if(pr) cloudSaveProfile(pr);
+      flushCloudQueue();
+      return pr;
+    }
+    if(res && res.ok === false) throw new Error("bad-login");
+    throw new Error("bad-login");
+  });
+}
 $("btn-login-go").addEventListener("click", function(){
   var pr = session.loginTarget; if(!pr) return;
   var pw = $("login-pass").value;
+  if(cloudEnabled()){
+    var btn = $("btn-login-go"); btn.disabled = true; btn.textContent = "☁️ Checking…";
+    doCloudLogin(pr.name, pw, pr).then(function(cloudPr){
+      btn.disabled = false; btn.textContent = "Start engine 🏎️";
+      msg($("auth-msg"), "");
+      enterApp(cloudPr);
+    }).catch(function(err){
+      btn.disabled = false; btn.textContent = "Start engine 🏎️";
+      /* Server unreachable → local fallback keeps the game playable. */
+      if(String(err && err.message).indexOf("bad-login") === -1 && pw === pr.pass){
+        msg($("auth-msg"), "📴 Cloud didn't answer — you're in with this device's saved progress. It will sync when the cloud is back.", true);
+        queueCloudSave(pr);
+        enterApp(pr);
+      } else {
+        msg($("auth-msg"), "🚫 Wrong password — try again, or use “Forgot password?” with your recovery code.");
+      }
+    });
+    return;
+  }
   if(pw === pr.pass){ enterApp(pr); }
   else msg($("auth-msg"), "🚫 Wrong password — try again, or use “Forgot password?” with your recovery code.");
 });
-$("btn-forgot").addEventListener("click", function(){ $("forgot-box").classList.toggle("hidden"); });
-$("btn-reset-go").addEventListener("click", function(){
-  var pr = session.loginTarget; if(!pr) return;
-  var code = $("forgot-code").value.trim().toUpperCase();
-  var np = $("forgot-newpass").value;
-  if(!pr.recovery || code !== pr.recovery.toUpperCase()){ msg($("auth-msg"), "🚫 That recovery code doesn't match. Check the code from sign-up day and try again."); return; }
-  if(np.length < 4){ msg($("auth-msg"), "New password needs at least 4 characters."); return; }
-  pr.pass = np;
-  msg($("auth-msg"), "✅ Password reset! Log in with your new password, " + esc(pr.name) + ".", true);
-  $("forgot-box").classList.add("hidden");
+$("btn-cloud-login").addEventListener("click", function(){
+  var name = $("cloud-login-name").value.trim();
+  var pw = $("cloud-login-pass").value;
+  if(name.length < 2){ msg($("auth-msg"), "Type your racer name first."); return; }
+  if(pw.length < 4){ msg($("auth-msg"), "Type your password (at least 4 characters)."); return; }
+  var local = findProfile(name);
+  var btn = $("btn-cloud-login"); btn.disabled = true; btn.textContent = "☁️ Restoring…";
+  doCloudLogin(name, pw, local).then(function(pr){
+    btn.disabled = false; btn.textContent = "☁️ Log in & restore my progress";
+    renderTiles();
+    msg($("auth-msg"), "☁️ Welcome back, " + esc(pr.name) + "! Your progress came with you to this device.", true);
+    enterApp(pr);
+  }).catch(function(){
+    btn.disabled = false; btn.textContent = "☁️ Log in & restore my progress";
+    if(local && pw === local.pass){ queueCloudSave(local); enterApp(local); return; }
+    msg($("auth-msg"), "🚫 Couldn't log in with that name and password. Check the spelling — or if you're offline, create/use your profile on this device and it will sync later.");
+  });
+});
+/* ---------- Sign In / Create Account tabs ---------- */
+function showAuthTab(which){
+  var si = which !== "signup";
+  $("panel-signin").classList.toggle("hidden", !si);
+  $("panel-signup").classList.toggle("hidden", si);
+  $("tab-signin").classList.toggle("on", si);
+  $("tab-signup").classList.toggle("on", !si);
+  $("tab-signin").setAttribute("aria-selected", si ? "true" : "false");
+  $("tab-signup").setAttribute("aria-selected", si ? "false" : "true");
+}
+$("tab-signin").addEventListener("click", function(){ showAuthTab("signin"); });
+$("tab-signup").addEventListener("click", function(){ showAuthTab("signup"); });
+
+/* ---------- Show/hide password eyes ---------- */
+Array.prototype.forEach.call(document.querySelectorAll(".pweye"), function(b){
+  b.addEventListener("click", function(){
+    var inp = $(b.getAttribute("data-eye")); if(!inp) return;
+    var show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    b.textContent = show ? "🙈" : "👁️";
+    inp.focus();
+  });
+});
+
+/* ---------- Enter key submits the auth forms ---------- */
+$("login-pass").addEventListener("keydown", function(e){ if(e.key === "Enter") $("btn-login-go").click(); });
+$("cloud-login-pass").addEventListener("keydown", function(e){ if(e.key === "Enter") $("btn-cloud-login").click(); });
+$("cloud-login-name").addEventListener("keydown", function(e){ if(e.key === "Enter") $("cloud-login-pass").focus(); });
+$("su-pass").addEventListener("keydown", function(e){ if(e.key === "Enter") $("btn-signup").click(); });
+
+/* ---------- Forgot password: email reset + recovery-code fallback ---------- */
+function openForgot(name){
+  showAuthTab("signin");
+  $("forgot-panel").classList.remove("hidden");
+  if(name) $("fg-name").value = name;
+  else if(session.loginTarget) $("fg-name").value = session.loginTarget.name;
+  var pr = findProfile($("fg-name").value);
+  if(pr && pr.email && !$("fg-email").value) $("fg-email").value = pr.email;
+  $("fg-name").focus();
+}
+$("btn-forgot").addEventListener("click", function(){ openForgot(session.loginTarget ? session.loginTarget.name : ""); });
+$("btn-forgot-main").addEventListener("click", function(){ openForgot(""); });
+
+function applyPasswordReset(pr, np){
+  pr.pass = np; bpSaveLocal(); queueCloudSave(pr);
+  if(cloudEnabled()) cloudSaveProfile(pr);
+  msg($("auth-msg"), "✅ Password reset! Sign in with your new password, " + esc(pr.name) + ".", true);
+  $("forgot-panel").classList.add("hidden");
+  $("fg-email-step2").classList.add("hidden");
+  session.loginTarget = pr;
+  $("login-box").classList.remove("hidden");
+  $("login-name").textContent = pr.name;
   $("login-pass").value = "";
   $("login-pass").focus();
+}
+$("btn-fg-send").addEventListener("click", function(){
+  var name = $("fg-name").value.trim();
+  var email = $("fg-email").value.trim();
+  if(name.length < 2){ msg($("auth-msg"), "Type your racer name first, so we know whose password to reset."); return; }
+  if(email.indexOf("@") < 1 || email.indexOf(".") < 0){ msg($("auth-msg"), "That email doesn't look quite right — check it and try again."); return; }
+  if(!cloudEnabled()){
+    msg($("auth-msg"), "📴 Email reset needs the cloud, which isn't connected yet. Use your recovery code below — it works right away, even offline!");
+    return;
+  }
+  var btn = $("btn-fg-send"); btn.disabled = true; btn.textContent = "☁️ Sending…";
+  cloudPost({action:"requestPasswordReset", name:name, email:email}).then(function(res){
+    btn.disabled = false; btn.textContent = "Email me a reset code";
+    if(res && res.ok){
+      $("fg-email-step2").classList.remove("hidden");
+      msg($("auth-msg"), "📧 Reset code sent! Check your email, type the code below, and pick a new password.", true);
+      $("fg-code").focus();
+    } else {
+      msg($("auth-msg"), "🚫 We couldn't match that name and email to an account. Check both and try again — or use your recovery code below.");
+    }
+  }).catch(function(){
+    btn.disabled = false; btn.textContent = "Email me a reset code";
+    msg($("auth-msg"), "📴 The cloud didn't answer. Check your connection and try again — or use your recovery code below, it works offline.");
+  });
+});
+$("btn-fg-email-reset").addEventListener("click", function(){
+  var name = $("fg-name").value.trim();
+  var email = $("fg-email").value.trim();
+  var code = $("fg-code").value.trim().toUpperCase();
+  var np = $("fg-newpass-email").value;
+  if(name.length < 2){ msg($("auth-msg"), "Type your racer name first, so we know whose password to reset."); return; }
+  if(!code){ msg($("auth-msg"), "Type the reset code from your email."); return; }
+  if(np.length < 4){ msg($("auth-msg"), "New password needs at least 4 characters."); return; }
+  if(!cloudEnabled()){ msg($("auth-msg"), "📴 Email reset needs the cloud — use your recovery code below instead, it works right away."); return; }
+  var btn = $("btn-fg-email-reset"); btn.disabled = true; btn.textContent = "☁️ Resetting…";
+  hashPassword(np, name).then(function(h){
+    return cloudPost({action:"resetPasswordByEmail", name:name, email:email, code:code, newPassword:h});
+  }).then(function(res){
+    btn.disabled = false; btn.textContent = "Reset my password";
+    if(res && res.ok){
+      var pr = findProfile(name);
+      if(pr){ if(email) pr.email = email; if(res.token) cloudSetToken(pr.name, res.token); if(res.recoveryCode){ pr.recovery = res.recoveryCode; bpSaveLocal(); } applyPasswordReset(pr, np); }
+      else {
+        $("forgot-panel").classList.add("hidden");
+        $("fg-email-step2").classList.add("hidden");
+        msg($("auth-msg"), "✅ Password reset! Use “Log in & restore” above with your new password to bring your progress to this device.", true);
+      }
+    } else {
+      msg($("auth-msg"), "🚫 That reset code didn't work — it may have expired. Tap “Email me a reset code” for a fresh one.");
+    }
+  }).catch(function(){
+    btn.disabled = false; btn.textContent = "Reset my password";
+    msg($("auth-msg"), "📴 The cloud didn't answer. Check your connection and try again.");
+  });
+});
+$("btn-fg-rec-reset").addEventListener("click", function(){
+  var name = $("fg-name").value.trim();
+  var pr = findProfile(name) || session.loginTarget;
+  var code = $("fg-rec").value.trim().toUpperCase();
+  var np = $("fg-newpass-rec").value;
+  if(!pr){ msg($("auth-msg"), "We couldn't find a racer named “" + esc(name) + "” on this device. Check the name — or try email reset above if your account is in the cloud."); return; }
+  if(!code){ msg($("auth-msg"), "Type your recovery code — the one from sign-up day."); return; }
+  if(np.length < 4){ msg($("auth-msg"), "New password needs at least 4 characters."); return; }
+  function localCheck(){
+    if(!pr.recovery || code !== pr.recovery.toUpperCase()){ msg($("auth-msg"), "🚫 That recovery code doesn't match. Check the code from sign-up day and try again."); return; }
+    applyPasswordReset(pr, np);
+  }
+  if(cloudEnabled()){
+    hashPassword(np, pr.name).then(function(h){
+      return cloudPost({action:"resetPassword", name:pr.name, recoveryCode:code, newPassword:h});
+    }).then(function(res){
+      if(res && res.ok){
+        if(res.token) cloudSetToken(pr.name, res.token);
+        if(res.recoveryCode){ pr.recovery = res.recoveryCode; bpSaveLocal(); }
+        applyPasswordReset(pr, np); return;
+      }
+      /* Server says no — fall back to the local code check so a kid
+         is never locked out by a backend hiccup. */
+      localCheck();
+    }).catch(localCheck);
+    return;
+  }
+  localCheck();
 });
 Array.prototype.forEach.call(document.querySelectorAll(".theme-opt"), function(b){
   b.addEventListener("click", function(){
@@ -1463,21 +2759,65 @@ Array.prototype.forEach.call(document.querySelectorAll(".theme-opt"), function(b
 $("btn-signup").addEventListener("click", function(){
   var name = $("su-name").value.trim();
   var pw = $("su-pass").value;
+  var email = $("su-email").value.trim();
   var age = parseInt($("su-age").value,10) || 11;
   var grade = parseInt($("su-grade").value,10) || 6;
   if(name.length < 2){ msg($("auth-msg"), "Tell us your name (at least 2 letters) so your profile is really yours."); return; }
-  if(profiles.some(function(p){ return p.name.toLowerCase() === name.toLowerCase(); })){
-    msg($("auth-msg"), "That name already has a profile — tap it on the left to log in, or pick a different name."); return;
-  }
   if(pw.length < 4){ msg($("auth-msg"), "Pick a password with at least 4 characters."); return; }
+  if(email && (email.indexOf("@") < 1 || email.indexOf(".") < 0)){ msg($("auth-msg"), "That email doesn't look quite right — check it, or leave it blank. It's only for password recovery."); return; }
+  var existing = findProfile(name);
   var carSel = {variant:session.signupCar.variant, body:session.signupCar.body, accent:session.signupCar.accent, rim:session.signupCar.rim};
-  var pr = makeProfile(name, pw, age, grade, session.signupTheme, genCode(), carSel);
+  /* MIGRATION: a profile with this name already lives on this device.
+     Never wipe it — keep its progress, verify/adopt the password the
+     racer just typed only if it matches, and push the kept progress
+     to the cloud on first cloud signup. */
+  if(existing){
+    if(existing.pass !== pw){
+      msg($("auth-msg"), "That name already has a profile on this device — tap it on the left and log in with its password. Your progress is safe and will sync to the cloud from there."); return;
+    }
+    if(email && !existing.email){ existing.email = email; bpSaveLocal(); }
+    session.pendingProfile = existing;
+    session.loginTarget = existing;
+    $("rec-code").textContent = existing.recovery;
+    $("signup-result").classList.remove("hidden");
+    msg($("auth-msg"), "☁️ Welcome back, " + esc(name) + " — this device already has your progress. Nothing was wiped; it's kept and will sync to the cloud.", true);
+    renderTiles();
+    if(cloudEnabled()){
+      cloudSignup(existing).then(function(res){
+        if(res && res.ok && res.recovery){ existing.recovery = res.recovery; $("rec-code").textContent = res.recovery; bpSaveLocal(); }
+        else cloudSaveProfile(existing);
+      }).catch(function(){ queueCloudSave(existing); });
+    }
+    return;
+  }
+  var pr = makeProfile(name, pw, age, grade, session.signupTheme, genCode(), carSel, email);
   profiles.push(pr);
+  bpSaveLocal();
   session.pendingProfile = pr;
   $("rec-code").textContent = pr.recovery;
   $("signup-result").classList.remove("hidden");
+  sfxEngineStart();
   msg($("auth-msg"), "");
   renderTiles();
+  if(cloudEnabled()){
+    var btn = $("btn-signup"); btn.disabled = true; btn.textContent = "☁️ Creating your cloud account…";
+    cloudSignup(pr).then(function(res){
+      btn.disabled = false; btn.textContent = "Create my account";
+      if(res && res.ok){
+        if(res.recovery){ pr.recovery = res.recovery; $("rec-code").textContent = res.recovery; bpSaveLocal(); }
+        msg($("auth-msg"), "☁️ Cloud account created! Your progress now syncs — log in on any phone or tablet and it's all there. Save the recovery code below!", true);
+      } else if(res && res.error === "exists"){
+        msg($("auth-msg"), "☁️ That name already has a cloud account. Use “Log in & restore” on the left with your password — your cloud progress will merge with this device, never wipe it.", true);
+      } else {
+        queueCloudSave(pr);
+        msg($("auth-msg"), "📴 Account saved on this device — the cloud didn't confirm yet, so it's queued and will sync automatically when the cloud answers.", true);
+      }
+    }).catch(function(){
+      btn.disabled = false; btn.textContent = "Create my account";
+      queueCloudSave(pr);
+      msg($("auth-msg"), "📴 You're offline or the cloud is busy — your account lives on this device and will sync up automatically later. Save the recovery code below!", true);
+    });
+  }
 });
 $("btn-start-placement").addEventListener("click", function(){
   if(session.pendingProfile) enterApp(session.pendingProfile);
@@ -1493,12 +2833,17 @@ $("btn-grownups-auth").addEventListener("click", function(){
     showScreen("screen-app");
     showView("grownups");
   }
+  refreshGrownupsFromCloud();
 });
 $("btn-logout").addEventListener("click", function(){
+  if(session.user && session.user.name !== "Grown-up guest"){ saveNote(); if(cloudEnabled()) cloudSaveProfile(session.user); }
   session.user = null;
+  bpClearSession();
+  document.body.setAttribute("data-junior", "");
   if(quizTimer) clearInterval(quizTimer);
   if(sprint && sprint.timer) clearInterval(sprint.timer);
   showScreen("screen-auth");
+  showAuthTab("signin");
   renderTiles();
   $("login-box").classList.add("hidden");
   msg($("auth-msg"), "👋 Logged out. Your progress is saved to your profile — see you at the next race!", true);
@@ -1511,6 +2856,8 @@ Array.prototype.forEach.call(document.querySelectorAll(".navbtn"), function(b){
     if(quizTimer) clearInterval(quizTimer);
     if(sprint && sprint.timer) clearInterval(sprint.timer);
     showView(v); renderAll();
+    if(v === "grownups") refreshGrownupsFromCloud();
+    if(v === "ranks" && cloudEnabled()) cloudFetchRoster().then(function(){ renderRanks(); }).catch(function(){});
   });
 });
 Array.prototype.forEach.call(document.querySelectorAll("[data-goto]"), function(b){
@@ -1526,17 +2873,533 @@ $("btn-revenge").addEventListener("click", function(){
 });
 $("btn-practice").addEventListener("click", function(){
   var p = P(); if(!p) return;
-  var set = buildSet("mixed", levelDiff(3,p), 5, "support");
+  var set = buildSet("mixed", levelDiff(3,p), 5, "support", session.user);
   startQuiz({title:"🛠️ Practice Pits — untimed, with worked examples", set:set, mode:"practice", levelIdx:-1});
 });
 bindSprintQuits();
 
 /* ============================== INIT ============================== */
+/* Restore every profile saved on this device (migration base:
+   these local profiles keep their progress and push it to the
+   cloud on their first cloud login/signup — never wiped). */
+profiles = bpLoadLocal();
 renderPicker("su-car-picker", session.signupCar, null);
 renderTiles();
+updateSyncChip();
+var bpGrowBtn = $("btn-grow-refresh");
+if(bpGrowBtn) bpGrowBtn.addEventListener("click", function(){ refreshGrownupsFromCloud(true); });
+window.addEventListener("online", function(){ updateSyncChip(); flushCloudQueue(); });
+window.addEventListener("offline", function(){ updateSyncChip(); });
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState === "hidden" && session.user && session.user.name !== "Grown-up guest"){ saveNote(); }
+  if(document.visibilityState === "visible"){ flushCloudQueue(); }
+});
+/* Autosave watchdog: catches ANY progress change (answers, hints,
+   pace tuning…) even between explicit save points. */
+setInterval(bpAutosaveTick, 2500);
+flushCloudQueue();
+/* Default tab: returning racers land on Sign In; a device with no
+   racers yet opens on Create Account. */
+showAuthTab(profiles.length ? "signin" : "signup");
 setTimeout(function(){
+  /* Stay signed in: a saved session on this device goes straight
+     into the game — no password needed until Log Out is tapped. */
+  var saved = bpSessionProfile();
+  if(saved){ enterApp(saved); return; }
   showScreen("screen-auth");
 }, 1400);
+</script>
+
+<script>
+"use strict";
+/* ============================== CAR SOUNDS (WebAudio, synthesized) ==============================
+   Engine / racing sounds generated live with oscillators + filtered
+   noise — no audio files. The context is only created/resumed inside
+   a user gesture (click/tap), per browser autoplay rules. Master
+   volume is kept low and tasteful. The on/off choice is remembered
+   per device with the app's existing local storage helpers. */
+var bpAC = null, bpMaster = null, bpNoiseBuf = null;
+var bpSoundOn = bpLsGet("bp_sound") !== false;
+function bpAudio(){
+  if(!bpSoundOn) return null;
+  try{
+    if(!bpAC){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return null;
+      bpAC = new AC();
+      var comp = bpAC.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.ratio.value = 6;
+      comp.connect(bpAC.destination);
+      bpMaster = bpAC.createGain();
+      bpMaster.gain.value = 0.15;
+      bpMaster.connect(comp);
+      var len = bpAC.sampleRate;
+      bpNoiseBuf = bpAC.createBuffer(1, len, bpAC.sampleRate);
+      var d = bpNoiseBuf.getChannelData(0);
+      for(var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if(bpAC.state === "suspended") bpAC.resume();
+    return bpAC;
+  }catch(e){ return null; }
+}
+/* One engine rev: twin oscillators (saw + sub-square) through a
+   sweeping lowpass, pitch idling up to a peak and settling back,
+   with a breath of exhaust noise. vol scales loudness (0..1). */
+function engineRev(dur, peak, delay, vol){
+  if(!bpAudio()) return;
+  var t0 = bpAC.currentTime + (delay || 0);
+  var out = bpAC.createGain();
+  out.gain.setValueAtTime(0.0001, t0);
+  out.gain.exponentialRampToValueAtTime(Math.max(0.02, vol), t0 + 0.06);
+  out.gain.setValueAtTime(Math.max(0.02, vol), t0 + Math.max(0.07, dur - 0.12));
+  out.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  var flt = bpAC.createBiquadFilter();
+  flt.type = "lowpass"; flt.Q.value = 2.5;
+  flt.frequency.setValueAtTime(320, t0);
+  flt.frequency.linearRampToValueAtTime(500 + peak * 6, t0 + dur * 0.45);
+  flt.frequency.linearRampToValueAtTime(420, t0 + dur);
+  flt.connect(out); out.connect(bpMaster);
+  [["sawtooth", 1, 0.55], ["square", 0.5, 0.32]].forEach(function(cfg){
+    var o = bpAC.createOscillator();
+    o.type = cfg[0];
+    var base = 55 * cfg[1], pk = peak * cfg[1];
+    o.frequency.setValueAtTime(base, t0);
+    o.frequency.linearRampToValueAtTime(pk, t0 + dur * 0.45);
+    o.frequency.linearRampToValueAtTime(pk * 0.55, t0 + dur * 0.75);
+    o.frequency.linearRampToValueAtTime(base + 6, t0 + dur);
+    var og = bpAC.createGain(); og.gain.value = cfg[2];
+    o.connect(og); og.connect(flt);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  });
+  var ns = bpAC.createBufferSource(); ns.buffer = bpNoiseBuf; ns.loop = true;
+  var nf = bpAC.createBiquadFilter(); nf.type = "bandpass"; nf.Q.value = 0.8;
+  nf.frequency.setValueAtTime(300, t0);
+  nf.frequency.linearRampToValueAtTime(900, t0 + dur * 0.45);
+  nf.frequency.linearRampToValueAtTime(350, t0 + dur);
+  var ng = bpAC.createGain(); ng.gain.value = 0.12;
+  ns.connect(nf); nf.connect(ng); ng.connect(out);
+  ns.start(t0); ns.stop(t0 + dur + 0.05);
+}
+function bpTone(freq, dur, delay, vol, type, slideTo){
+  if(!bpAudio()) return;
+  var t0 = bpAC.currentTime + (delay || 0);
+  var o = bpAC.createOscillator(); o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, t0);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  var g = bpAC.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(bpMaster);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function sfxEngineStart(){
+  /* Crank-cough, catch, then a proper start-up rev. */
+  engineRev(0.32, 95, 0, 0.5);
+  engineRev(0.55, 150, 0.3, 0.75);
+  engineRev(1.0, 215, 0.8, 1.0);
+}
+function sfxVictory(){
+  engineRev(0.7, 215, 0, 0.9);
+  engineRev(0.95, 250, 0.55, 1.0);
+  bpTone(523, 0.16, 0.55, 0.35, "square");
+  bpTone(659, 0.16, 0.7, 0.35, "square");
+  bpTone(784, 0.34, 0.85, 0.4, "square");
+}
+function sfxBlip(soft){
+  engineRev(0.22, 155, 0, soft ? 0.4 : 0.65);
+}
+/* Subtle crowd-cheer sparkle: a soft swell of filtered noise (the
+   crowd) with a few bright twinkles on top. Kept quiet on purpose —
+   it should feel like distant cheering, not a stadium roar. */
+function cheerSparkle(delay, vol){
+  if(!bpAudio()) return;
+  var d = delay || 0;
+  var t0 = bpAC.currentTime + d;
+  var ns = bpAC.createBufferSource(); ns.buffer = bpNoiseBuf; ns.loop = true;
+  var nf = bpAC.createBiquadFilter(); nf.type = "bandpass"; nf.Q.value = 0.6;
+  nf.frequency.setValueAtTime(850, t0);
+  nf.frequency.linearRampToValueAtTime(1500, t0 + 0.3);
+  nf.frequency.linearRampToValueAtTime(1050, t0 + 0.9);
+  var ng = bpAC.createGain();
+  ng.gain.setValueAtTime(0.0001, t0);
+  ng.gain.exponentialRampToValueAtTime(Math.max(0.01, vol * 0.3), t0 + 0.22);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.95);
+  ns.connect(nf); nf.connect(ng); ng.connect(bpMaster);
+  ns.start(t0); ns.stop(t0 + 1.0);
+  [1568, 2093, 2637].forEach(function(f, i){
+    bpTone(f, 0.16, d + 0.06 + i * 0.09, vol * 0.14, "sine");
+  });
+}
+/* Correct-answer celebration: engine rev + a bright victory arpeggio
+   + crowd-cheer sparkle. It escalates with success:
+     level 0 — a regular correct answer
+     level 1 — streak of 3+ correct (extra rev, longer arpeggio)
+     level 2 — a perfect level (the biggest: three revs, full
+               arpeggio, double cheer)
+   `soft` lowers the volume (Lap Sprint fires answers rapidly);
+   `delay` offsets the whole celebration (duel: the two racers'
+   celebrations are staggered so both can be heard). */
+function sfxCelebrate(level, soft, delay){
+  var v = soft ? 0.55 : 1;
+  var d = delay || 0;
+  if(level >= 2){
+    engineRev(0.5, 200, d, 0.85 * v);
+    engineRev(0.65, 235, d + 0.36, 1.0 * v);
+    engineRev(0.9, 265, d + 0.78, 1.0 * v);
+    [523, 659, 784, 1047, 1319].forEach(function(f, i){
+      bpTone(f, i === 4 ? 0.5 : 0.15, d + 0.42 + i * 0.11, 0.32 * v, "square");
+    });
+    cheerSparkle(d + 0.45, 1.0 * v);
+    cheerSparkle(d + 1.1, 0.65 * v);
+  } else if(level >= 1){
+    engineRev(0.45, 195, d, 0.8 * v);
+    engineRev(0.75, 245, d + 0.34, 1.0 * v);
+    [523, 659, 784, 1047].forEach(function(f, i){
+      bpTone(f, i === 3 ? 0.38 : 0.15, d + 0.38 + i * 0.11, 0.32 * v, "square");
+    });
+    cheerSparkle(d + 0.4, 0.85 * v);
+  } else {
+    engineRev(0.38, 185, d, 0.75 * v);
+    [523, 659, 784].forEach(function(f, i){
+      bpTone(f, i === 2 ? 0.28 : 0.13, d + 0.26 + i * 0.1, 0.28 * v, "square");
+    });
+    cheerSparkle(d + 0.28, 0.6 * v);
+  }
+}
+function sfxWrong(soft, delay){
+  /* Low backfire: noise pop + dropping thud. */
+  if(!bpAudio()) return;
+  var t0 = bpAC.currentTime + (delay || 0);
+  var v = soft ? 0.35 : 0.7;
+  var ns = bpAC.createBufferSource(); ns.buffer = bpNoiseBuf;
+  ns.playbackRate.value = 0.5;
+  var nf = bpAC.createBiquadFilter(); nf.type = "lowpass"; nf.frequency.value = 380;
+  var ng = bpAC.createGain();
+  ng.gain.setValueAtTime(v, t0);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+  ns.connect(nf); nf.connect(ng); ng.connect(bpMaster);
+  ns.start(t0); ns.stop(t0 + 0.2);
+  bpTone(115, 0.28, delay || 0, v * 0.9, "sine", 38);
+}
+/* Wrong-answer "try again" treatment: the playful backfire first,
+   then a gentle RISING two-tone (G4 → C5) that lifts the mood —
+   encouraging, never descending, never a boo. Pairs with a rotating
+   encouraging message (tryAgainMsg) shown with the feedback. */
+function sfxTryAgain(soft, delay){
+  sfxWrong(soft, delay);
+  var d = (delay || 0) + 0.17;
+  var v = soft ? 0.55 : 1;
+  bpTone(392, 0.17, d, 0.2 * v, "triangle");
+  bpTone(523, 0.3, d + 0.15, 0.24 * v, "triangle");
+}
+/* Encouraging messages for wrong answers — they rotate so kids don't
+   tune out the same line every time. */
+var TRY_AGAIN_MSGS = [
+  "Try again, racer!",
+  "So close — go again!",
+  "Shake it off, next one!",
+  "Your car believes in you 🏎️",
+  "Pit crew says: you've got this!",
+  "Every champion misses a turn — keep rolling!"
+];
+var tryAgainIdx = 0;
+function tryAgainMsg(){
+  var m = TRY_AGAIN_MSGS[tryAgainIdx % TRY_AGAIN_MSGS.length];
+  tryAgainIdx++;
+  return m;
+}
+function sfxBeep(final){
+  bpTone(final ? 880 : 440, final ? 0.4 : 0.13, 0, 0.5, "square");
+}
+function sfxReward(){
+  /* Coin cha-ching blended with a happy little rev. */
+  bpTone(1319, 0.14, 0, 0.4, "sine");
+  bpTone(1760, 0.3, 0.09, 0.4, "sine");
+  engineRev(0.3, 135, 0.02, 0.35);
+}
+function bpRenderSoundBtn(){
+  var b = $("btn-sound");
+  if(!b) return;
+  b.textContent = bpSoundOn ? "🔊 Sound on" : "🔇 Muted";
+  b.setAttribute("aria-pressed", bpSoundOn ? "true" : "false");
+}
+var bpSoundBtn = $("btn-sound");
+if(bpSoundBtn) bpSoundBtn.addEventListener("click", function(){
+  bpSoundOn = !bpSoundOn;
+  bpLsSet("bp_sound", bpSoundOn);
+  bpRenderSoundBtn();
+  if(bpSoundOn) sfxBlip(); else if(bpAC && bpAC.state === "running") bpAC.suspend();
+});
+bpRenderSoundBtn();
+/* Warm up the audio context on the first tap anywhere, so the
+   first real sound isn't clipped by context startup. */
+document.addEventListener("pointerdown", function(){ bpAudio(); }, false);
+</script>
+
+<script>
+"use strict";
+/* ============================== DUEL — SAME-DEVICE 2-PLAYER RACE ==============================
+   Two profiles on this device race head-to-head on one screen. Both answer
+   the SAME question set, built from the younger player's grade/track so it
+   is fair. A correct answer moves that player's car one step; a wrong
+   answer doesn't move it. First car to DUEL_FINISH steps wins — or most
+   progress when the questions run out. Both players keep the XP/coins they
+   earn in their own profiles. (Online friend challenges come later, with
+   the cloud backend — not part of this mode.) */
+var DUEL_QUESTIONS = 14, DUEL_FINISH = 10;
+var duel = null;
+function duelReset(){
+  duel = {p1:null, p2:null, set:null, idx:0, prog:[0,0], correct:[0,0], streak:[0,0],
+          picks:[-1,-1], revealed:false, over:false, qGrade:6};
+}
+duelReset();
+function duelPlayers(){ return [duel.p1, duel.p2]; }
+function duelGrade(){
+  var g = Math.min(duel.p1.grade || 6, duel.p2.grade || 6);
+  return g < 1 ? 6 : g;
+}
+function duelCarLeft(i){ return Math.round(duel.prog[i] / DUEL_FINISH * 80); }
+
+function openDuel(){
+  if(quizTimer) clearInterval(quizTimer);
+  if(sprint && sprint.timer) clearInterval(sprint.timer);
+  duelReset();
+  showView("duel");
+  renderDuelSetup();
+}
+function exitDuel(){
+  showView("map");
+  renderAll();
+}
+
+function renderDuelSetup(){
+  $("duel-setup").classList.remove("hidden");
+  $("duel-race").classList.add("hidden");
+  $("duel-result").classList.add("hidden");
+  $("duel-qcount").classList.add("hidden");
+  var note = $("duel-setup-note"), slots = $("duel-slots"), row = $("duel-start-row");
+  if(profiles.length < 2){
+    slots.innerHTML = "";
+    row.classList.add("hidden");
+    note.innerHTML = '<div class="err">You need <b>two racer profiles</b> on this device for a friend race. Log out, create a second racer\'s account, then log back in and tap <b>Race a Friend</b> again.</div>';
+    return;
+  }
+  note.innerHTML = "";
+  row.classList.remove("hidden");
+  var html = "";
+  [0,1].forEach(function(slot){
+    var sel = slot === 0 ? duel.p1 : duel.p2;
+    var other = slot === 0 ? duel.p2 : duel.p1;
+    html += '<div class="card panel duel-slot"><h3>'+(slot === 0 ? "🔴 Player 1" : "🔵 Player 2")+' — pick your profile</h3>';
+    html += '<div class="duel-pick">';
+    profiles.forEach(function(pr, i){
+      var isSel = sel === pr, taken = other === pr;
+      html += '<button class="tile'+(isSel ? " sel" : "")+'" data-duel-pick="'+slot+':'+i+'"'+(taken ? " disabled" : "")+'>' +
+        '<span class="carav">'+carSVG(pr.avatarCar)+'</span>' +
+        '<span><span class="tname">'+esc(pr.name)+'</span><br>' +
+        '<span class="tsub">Grade '+pr.grade+' · '+pr.prog.xp+' XP</span></span>' +
+        '<span style="margin-left:auto;font-weight:800">'+(isSel ? "✔ Racing" : taken ? "Picked" : "")+'</span></button>';
+    });
+    html += '</div>';
+    if(sel) html += '<label class="flabel">'+esc(sel.name)+'\'s F1 car — switch cars or repaint for the race</label><div id="duel-picker-'+slot+'"></div>';
+    html += '</div>';
+  });
+  slots.innerHTML = html;
+  Array.prototype.forEach.call(slots.querySelectorAll("[data-duel-pick]"), function(b){
+    b.addEventListener("click", function(){
+      var parts = b.getAttribute("data-duel-pick").split(":");
+      var pr = profiles[parseInt(parts[1],10)];
+      if(parts[0] === "0") duel.p1 = pr; else duel.p2 = pr;
+      renderDuelSetup();
+    });
+  });
+  [0,1].forEach(function(slot){
+    var sel = slot === 0 ? duel.p1 : duel.p2;
+    if(sel) renderPicker("duel-picker-"+slot, sel.avatarCar, function(){ bpSaveLocal(); queueCloudSave(sel); renderDuelSetup(); });
+  });
+  if(duel.p1 && duel.p2){
+    row.innerHTML = '<p class="mut" style="font-weight:600;margin:0 0 10px">Both racers answer the <b>same '+DUEL_QUESTIONS+' questions</b>, from the younger racer\'s track (<b>Grade '+duelGrade()+'</b>) so it\'s fair. Correct answer = one step forward. First car to '+DUEL_FINISH+' steps takes the 🏁 — or most progress when the questions run out.</p>' +
+      '<button class="btn" id="btn-duel-start" style="width:100%">Start the race 🏁</button>';
+    $("btn-duel-start").addEventListener("click", startDuelRace);
+  } else {
+    row.innerHTML = '<p class="mut" style="font-weight:600;margin:0">Pick a profile for <b>both</b> players to start the race.</p>' +
+      '<button class="btn mt" style="width:100%" disabled>Start the race 🏁</button>';
+  }
+}
+
+function startDuelRace(){
+  if(!duel.p1 || !duel.p2) return;
+  var qg = duelGrade();
+  duel.qGrade = qg;
+  duel.set = buildSet("mixed", 2, DUEL_QUESTIONS, "steady", {grade:qg, theme:"racing"});
+  duel.idx = 0; duel.prog = [0,0]; duel.correct = [0,0]; duel.streak = [0,0]; duel.over = false;
+  document.body.setAttribute("data-junior", qg <= 3 ? String(qg) : "");
+  $("duel-setup").classList.add("hidden");
+  $("duel-result").classList.add("hidden");
+  $("duel-race").classList.remove("hidden");
+  $("duel-qcount").classList.remove("hidden");
+  renderDuelTrack();
+  renderDuelQuestion();
+  window.scrollTo(0,0);
+}
+function renderDuelTrack(){
+  var html = "";
+  duelPlayers().forEach(function(pr, i){
+    html += '<div class="duel-lane-row"><span class="duel-lane-name" style="color:'+(i === 0 ? "var(--red)" : "var(--blue)")+'">'+esc(pr.name)+'</span>' +
+      '<div class="duel-lane"><span class="duel-car" id="duel-car-'+i+'" style="left:'+duelCarLeft(i)+'%">'+carSVG(pr.avatarCar)+'</span><span class="duel-finish">🏁</span></div>' +
+      '<span class="chip">✅ <b id="duel-score-'+i+'">'+duel.correct[i]+'</b></span></div>';
+  });
+  $("duel-track").innerHTML = html;
+}
+function renderDuelQuestion(){
+  var q = duel.set[duel.idx];
+  duel.picks = [-1,-1]; duel.revealed = false;
+  $("duel-qcount").textContent = "Question " + (duel.idx+1) + " of " + duel.set.length;
+  var html = '<div class="qskill">'+esc(q.skill)+'</div>';
+  if(q.passage) html += '<div class="passage">'+esc(q.passage)+'</div>';
+  html += '<div class="qtext">'+esc(q.q)+'</div>';
+  $("duel-qcard").innerHTML = html;
+  $("duel-fb").innerHTML = "";
+  duelPlayers().forEach(function(pr, pi){
+    var order = shuffle(q.c.map(function(_, ci){ return ci; }));
+    var ph = '<div class="duel-phead p'+(pi+1)+'"><span class="carav">'+carSVG(pr.avatarCar)+'</span><span>'+esc(pr.name)+'</span><span class="mut" id="duel-lock-'+pi+'" style="margin-left:auto;font-size:14px"></span></div>';
+    var ch = '<div class="choices">';
+    order.forEach(function(ci){
+      ch += '<button class="choice" data-duel-ch="'+pi+':'+ci+'">'+esc(q.c[ci])+'</button>';
+    });
+    ch += '</div>';
+    $("duel-panel-"+pi).innerHTML = ph + ch;
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-duel-ch]"), function(b){
+    b.addEventListener("click", function(){
+      var parts = b.getAttribute("data-duel-ch").split(":");
+      duelAnswer(parseInt(parts[0],10), parseInt(parts[1],10));
+    });
+  });
+}
+function duelAnswer(pi, ci){
+  if(!duel || duel.revealed || duel.picks[pi] !== -1) return;
+  duel.picks[pi] = ci;
+  var panel = $("duel-panel-"+pi);
+  Array.prototype.forEach.call(panel.querySelectorAll(".choice"), function(b){
+    b.disabled = true;
+    if(parseInt(b.getAttribute("data-duel-ch").split(":")[1],10) === ci) b.classList.add("picked");
+  });
+  var lock = $("duel-lock-"+pi);
+  if(lock) lock.textContent = "✔ Locked in";
+  if(duel.picks[0] !== -1 && duel.picks[1] !== -1) revealDuel();
+}
+function revealDuel(){
+  duel.revealed = true;
+  var q = duel.set[duel.idx];
+  var anyRight = false;
+  var lines = [];
+  duelPlayers().forEach(function(pr, pi){
+    var right = duel.picks[pi] === q.a;
+    if(right) anyRight = true;
+    var panel = $("duel-panel-"+pi);
+    Array.prototype.forEach.call(panel.querySelectorAll(".choice"), function(b){
+      b.classList.remove("picked");
+      var ci = parseInt(b.getAttribute("data-duel-ch").split(":")[1],10);
+      if(ci === q.a) b.classList.add("right");
+      else if(ci === duel.picks[pi]) b.classList.add("wrong");
+    });
+    var g = pr.prog;
+    if(!g.skills[q.skill]) g.skills[q.skill] = {right:0, total:0};
+    g.skills[q.skill].total++; g.quests.answered++;
+    if(right){
+      g.skills[q.skill].right++;
+      duel.prog[pi]++; duel.correct[pi]++; duel.streak[pi]++;
+    } else {
+      duel.streak[pi] = 0;
+      if(!g.missed.some(function(m){ return m.q === q.q; })) g.missed.push(q);
+    }
+    lines.push("<b>"+esc(pr.name)+"</b>: " + (right ? "✅ Correct — car moves up a step!" : "❌ Not this time — car stays put. 💪 " + esc(tryAgainMsg())));
+    var sc = $("duel-score-"+pi); if(sc) sc.textContent = duel.correct[pi];
+    var car = $("duel-car-"+pi); if(car) car.style.left = duelCarLeft(pi) + "%";
+  });
+  /* Each racer who answered right gets their own celebration (bigger
+     on a 3+ streak), staggered so both can be heard. Each racer who
+     missed gets the encouraging "try again" treatment — backfire plus
+     a gentle rising two-tone — staggered after the celebrations.
+     Never a boo. */
+  var celLevels = [];
+  duelPlayers().forEach(function(pr, pi){
+    if(duel.picks[pi] === q.a) celLevels.push(duel.streak[pi] >= 3 ? 1 : 0);
+  });
+  if(celLevels.length){
+    sfxCelebrate(celLevels[0]);
+    if(celLevels.length > 1) sfxCelebrate(celLevels[1], false, 0.55);
+  }
+  var taDelay = celLevels.length * 0.55, taPlayed = 0;
+  duelPlayers().forEach(function(pr, pi){
+    if(duel.picks[pi] !== q.a){
+      sfxTryAgain(false, taDelay + taPlayed * 0.55);
+      taPlayed++;
+    }
+  });
+  var finished = duel.prog[0] >= DUEL_FINISH || duel.prog[1] >= DUEL_FINISH || duel.idx === duel.set.length - 1;
+  duel.over = finished;
+  $("duel-fb").innerHTML = '<div class="feedback '+(anyRight ? "good" : "bad")+'" style="margin-top:14px">' +
+    lines.join("<br>") +
+    '<div style="margin-top:6px">'+esc(q.ex)+'</div>' +
+    '<div class="mt"><button class="btn" id="duel-next">'+(finished ? "Cross the finish line 🏁" : "Next question →")+'</button></div></div>';
+  $("duel-next").addEventListener("click", function(){
+    if(finished){ finishDuel(); return; }
+    duel.idx++;
+    renderDuelTrack();
+    renderDuelQuestion();
+    window.scrollTo(0,0);
+  });
+}
+function finishDuel(){
+  var res = duelPlayers().map(function(pr, pi){
+    var win = duel.prog[pi] > duel.prog[1-pi];
+    var xp = duel.correct[pi]*10 + (win ? 25 : 0);
+    var coins = duel.correct[pi]*4 + (win ? 10 : 0);
+    pr.prog.xp += xp; pr.prog.coins += coins;
+    pr.prog.lastPlayed = new Date().toDateString();
+    return {pr:pr, win:win, xp:xp, coins:coins, correct:duel.correct[pi], prog:duel.prog[pi]};
+  });
+  bpSaveLocal();
+  res.forEach(function(r){ queueCloudSave(r.pr); if(cloudEnabled()) cloudSaveProfile(r.pr); });
+  $("duel-race").classList.add("hidden");
+  $("duel-qcount").classList.add("hidden");
+  var w = res[0].win ? res[0] : (res[1].win ? res[1] : null);
+  var html = '<div class="card qcard center">';
+  if(w){
+    html += '<div class="win-big">🏆</div>' +
+      '<div style="max-width:340px;margin:2px auto 0">'+carSVG(w.pr.avatarCar)+'</div>' +
+      '<h2 style="font-size:32px;margin:6px 0">'+esc(w.pr.name)+' WINS! 🎉</h2>' +
+      '<p style="font-size:18px;font-weight:600">'+(w.prog >= DUEL_FINISH ? "First car across the finish line!" : "The questions ran out — most progress takes it. A photo finish!")+'</p>';
+  } else {
+    html += '<div class="win-big">🤝</div>' +
+      '<h2 style="font-size:32px;margin:6px 0">It\'s a tie!</h2>' +
+      '<p style="font-size:18px;font-weight:600">Both cars finished on '+duel.prog[0]+' steps — a dead heat. Rematch to settle it?</p>';
+  }
+  html += '<div style="text-align:left;max-width:460px;margin:14px auto 0">';
+  res.forEach(function(r){
+    html += '<p style="font-size:17px;font-weight:600;margin:6px 0">'+(r.win ? "🏆 " : "")+esc(r.pr.name)+': '+r.correct+' correct · '+r.prog+' steps · <b>+'+r.xp+' XP</b> · <b>+'+r.coins+' 🪙</b> added to their own profile</p>';
+  });
+  html += '</div>' +
+    '<div class="rowflex" style="justify-content:center;margin-top:16px">' +
+    '<button class="btn" id="duel-rematch">🔁 Rematch</button>' +
+    '<button class="btn ghost" id="duel-change">Change racers</button>' +
+    '<button class="btn ghost" id="duel-tomap">Back to track map 🗺️</button></div></div>';
+  var box = $("duel-result");
+  box.innerHTML = html;
+  box.classList.remove("hidden");
+  if(w){ sfxVictory(); sfxReward(); } else { sfxBlip(); }
+  $("duel-rematch").addEventListener("click", startDuelRace);
+  $("duel-change").addEventListener("click", function(){ renderDuelSetup(); window.scrollTo(0,0); });
+  $("duel-tomap").addEventListener("click", exitDuel);
+  if(session.user) renderStats();
+  window.scrollTo(0,0);
+}
+
+$("btn-duel").addEventListener("click", openDuel);
+$("btn-duel-back").addEventListener("click", exitDuel);
 </script>
 </body>
 </html>
