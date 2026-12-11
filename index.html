@@ -137,6 +137,33 @@ label.flabel{display:block;font-weight:700;font-size:14px;margin:14px 0 6px;colo
   font-family:ui-monospace,Menlo,monospace;font-size:26px;font-weight:800;letter-spacing:.18em;
   background:var(--surface2);border:2px dashed var(--red);border-radius:12px;padding:12px;text-align:center;color:var(--red);
 }
+/* Kid-friendly auth: one big question at a time, huge tap targets */
+.kid-label{display:block;font-weight:800;font-size:20px;margin:22px 0 8px;color:var(--ink)}
+.kid-hint{font-weight:600;color:var(--ink2);margin:6px 0 0;font-size:15px}
+#screen-auth input.kid-input{padding:16px;font-size:20px;border-radius:14px}
+#screen-auth .tile{padding:16px;min-height:76px}
+#screen-auth .tile .tname{font-size:21px}
+.grade-pills{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.grade-pill{
+  min-height:60px;border:2px solid var(--line);background:var(--surface2);color:var(--ink);
+  border-radius:14px;font-size:22px;font-weight:800;font-family:inherit;cursor:pointer;
+}
+.grade-pill.sel{background:var(--red);border-color:var(--red);color:#fff}
+.name-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.name-chip{
+  min-height:48px;padding:10px 16px;border:2px solid var(--red);border-radius:999px;
+  background:var(--surface);color:var(--red);font-weight:800;font-size:16px;font-family:inherit;cursor:pointer;
+}
+.pit-screen{text-align:center;padding:8px 0 4px}
+.pit-screen .rec-code{font-size:clamp(38px,10vw,56px);padding:20px 8px;margin:14px 0}
+.fg-option{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:14px}
+.fg-option h4{margin:0;font-size:19px}
+.fg-grownup{background:#e6f6ee;border:1px solid #a9dfc4;color:#0d6b40;border-radius:14px;padding:16px;margin-top:14px;font-weight:800;font-size:19px;text-align:center}
+@media (prefers-color-scheme: dark){.fg-grownup{background:#123326;border-color:#1f5c40;color:#8fe3b6}}
+.fg-email-details{margin-top:16px}
+.fg-email-details summary{cursor:pointer;font-weight:700;color:var(--ink2);padding:10px 0;min-height:44px}
+.aunt-reset-box{margin-top:12px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px}
+.aunt-newpass{font-size:22px;font-weight:800;text-align:center;margin-top:10px}
 
 /* ---------- F1 car picker ---------- */
 .car-preview{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:10px 8px}
@@ -411,24 +438,29 @@ footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:
 
     <div id="panel-signin">
       <div class="card auth-card">
-        <h2>Welcome back, racer!</h2>
-        <p class="mut" style="margin:0;font-weight:600">Tap your name, enter your password, and you're back on the track — right where you left off.</p>
+        <h2>Who's racing? 🏎️</h2>
+        <p class="mut" style="margin:0;font-weight:600">Tap your name, type your password, and you're back on the track!</p>
         <div class="profile-tiles" id="profile-tiles"></div>
-        <div id="cloud-login-box" class="hidden">
-          <label class="flabel" for="cloud-login-name">☁️ New device? Type your racer name to pull your progress from the cloud</label>
-          <input type="text" id="cloud-login-name" placeholder="Your racer name" maxlength="24" autocomplete="username" />
-          <label class="flabel" for="cloud-login-pass">Password</label>
-          <div class="pwwrap"><input type="password" id="cloud-login-pass" placeholder="Your password" autocomplete="current-password" /><button type="button" class="pweye" data-eye="cloud-login-pass" aria-label="Show or hide password">👁️</button></div>
-          <div class="mt"><button class="btn dark" id="btn-cloud-login" style="width:100%">☁️ Log in &amp; restore my progress</button></div>
-          <p class="mut" style="font-weight:600;font-size:14px">Use this when your name isn't listed above — for example on a new phone. Your XP, levels, car and colors come back with you.</p>
-        </div>
+
         <div id="login-box" class="hidden">
-          <label class="flabel" for="login-pass">Password for <span id="login-name"></span></label>
-          <div class="pwwrap"><input type="password" id="login-pass" autocomplete="current-password" placeholder="Your password" /><button type="button" class="pweye" data-eye="login-pass" aria-label="Show or hide password">👁️</button></div>
-          <div class="rowflex mt">
-            <button class="btn" id="btn-login-go">Start engine 🏎️</button>
-            <button class="btn ghost" id="btn-forgot">Forgot password?</button>
-          </div>
+          <label class="kid-label" for="login-pass">👋 Hi <span id="login-name"></span>! Type your password</label>
+          <div class="pwwrap"><input type="password" id="login-pass" class="kid-input" autocomplete="current-password" placeholder="Your password" /><button type="button" class="pweye" data-eye="login-pass" aria-label="Show or hide password">👁️</button></div>
+          <div class="mt"><button class="btn btn-mega" id="btn-login-go">🏁 Let's race!</button></div>
+          <div class="center"><button type="button" class="linkbtn" id="btn-forgot">Forgot password?</button></div>
+        </div>
+
+        <div class="mt">
+          <button type="button" class="btn ghost" id="btn-different-racer" style="width:100%;min-height:56px;font-size:17px">👋 Different racer / I'm new</button>
+        </div>
+
+        <div id="cloud-login-box" class="hidden">
+          <label class="kid-label" for="cloud-login-name">🏎️ Type your racer name</label>
+          <input type="text" id="cloud-login-name" class="kid-input" placeholder="e.g. SpeedyShahruz" maxlength="24" autocomplete="username" />
+          <label class="kid-label" for="cloud-login-pass">🔑 Type your password</label>
+          <div class="pwwrap"><input type="password" id="cloud-login-pass" class="kid-input" placeholder="Your password" autocomplete="current-password" /><button type="button" class="pweye" data-eye="cloud-login-pass" aria-label="Show or hide password">👁️</button></div>
+          <div class="mt"><button class="btn btn-mega" id="btn-cloud-login">🏁 Let's race!</button></div>
+          <p class="kid-hint">New phone or tablet? No problem — your XP, levels, car and colors come back with you. ✨</p>
+          <div class="center"><button type="button" class="linkbtn" id="btn-goto-signup">I'm new — create my racer! 🏁</button></div>
         </div>
 
         <div class="center mt">
@@ -436,80 +468,87 @@ footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:
         </div>
 
         <div id="forgot-panel" class="hidden">
-          <h3 style="margin:18px 0 2px;font-size:21px">Forgot your password?</h3>
-          <p class="mut" style="margin:0;font-weight:600">No worries — every racer spins out sometimes. Pick a way back in:</p>
-          <label class="flabel" for="fg-name">Your racer name</label>
-          <input type="text" id="fg-name" placeholder="Your racer name" maxlength="24" autocomplete="username" />
+          <h3 style="margin:18px 0 2px;font-size:24px">Forgot your password? No worries! 😌</h3>
+          <p class="mut" style="margin:0;font-weight:600">Every racer spins out sometimes. Pick a way back in:</p>
+          <label class="kid-label" for="fg-name">🏎️ Your racer name</label>
+          <input type="text" id="fg-name" class="kid-input" placeholder="e.g. SpeedyShahruz" maxlength="24" autocomplete="username" />
 
-          <p style="font-weight:800;margin:18px 0 0">📧 Get a reset code by email</p>
-          <label class="flabel" for="fg-email">Email you used at sign-up</label>
-          <input type="email" id="fg-email" placeholder="you@example.com" autocomplete="email" />
-          <div class="mt"><button class="btn dark" id="btn-fg-send" style="width:100%">Email me a reset code</button></div>
-          <p class="mut" id="fg-email-note" style="font-weight:600;font-size:14px"></p>
-          <div id="fg-email-step2" class="hidden">
-            <label class="flabel" for="fg-code">Reset code from your email</label>
-            <input type="text" id="fg-code" placeholder="Code from the email" style="text-transform:uppercase" />
-            <label class="flabel" for="fg-newpass-email">New password</label>
-            <div class="pwwrap"><input type="password" id="fg-newpass-email" autocomplete="new-password" placeholder="Pick a new password" /><button type="button" class="pweye" data-eye="fg-newpass-email" aria-label="Show or hide password">👁️</button></div>
-            <div class="mt"><button class="btn" id="btn-fg-email-reset" style="width:100%">Reset my password</button></div>
+          <div class="fg-option">
+            <h4>🔑 I have my Secret Pit Code</h4>
+            <p class="kid-hint">The code you saved when you made your racer (like RACE-4821).</p>
+            <label class="kid-label" for="fg-rec">Your Secret Pit Code</label>
+            <input type="text" id="fg-rec" class="kid-input" placeholder="e.g. RACE-4821" style="text-transform:uppercase" autocomplete="off" />
+            <label class="kid-label" for="fg-newpass-rec">Make a new password</label>
+            <div class="pwwrap"><input type="password" id="fg-newpass-rec" class="kid-input" autocomplete="new-password" placeholder="Something you'll remember" /><button type="button" class="pweye" data-eye="fg-newpass-rec" aria-label="Show or hide password">👁️</button></div>
+            <div class="mt"><button class="btn btn-mega" id="btn-fg-rec-reset">Set my new password</button></div>
           </div>
 
-          <p style="font-weight:800;margin:18px 0 0">🔑 Or use your recovery code</p>
-          <p class="mut" style="margin:0;font-weight:600;font-size:14px">The code you saved on sign-up day (like RACE-4821). Works right away, even offline.</p>
-          <label class="flabel" for="fg-rec">Recovery code</label>
-          <input type="text" id="fg-rec" placeholder="e.g. RACE-4821" style="text-transform:uppercase" />
-          <label class="flabel" for="fg-newpass-rec">New password</label>
-          <div class="pwwrap"><input type="password" id="fg-newpass-rec" autocomplete="new-password" placeholder="Pick a new password" /><button type="button" class="pweye" data-eye="fg-newpass-rec" aria-label="Show or hide password">👁️</button></div>
-          <div class="mt"><button class="btn dark" id="btn-fg-rec-reset" style="width:100%">Reset with recovery code</button></div>
+          <div class="fg-grownup">💪 Ask a grown-up!<br>Your aunt can reset it for you in 10 seconds.</div>
+
+          <details class="fg-email-details">
+            <summary>📧 I added an email — email me a reset code</summary>
+            <label class="flabel" for="fg-email">Your email</label>
+            <input type="email" id="fg-email" placeholder="you@example.com" autocomplete="email" />
+            <div class="mt"><button class="btn dark" id="btn-fg-send" style="width:100%">Email me a reset code</button></div>
+            <p class="mut" id="fg-email-note" style="font-weight:600;font-size:14px"></p>
+            <div id="fg-email-step2" class="hidden">
+              <label class="flabel" for="fg-code">Reset code from your email</label>
+              <input type="text" id="fg-code" placeholder="Code from the email" style="text-transform:uppercase" />
+              <label class="flabel" for="fg-newpass-email">New password</label>
+              <div class="pwwrap"><input type="password" id="fg-newpass-email" autocomplete="new-password" placeholder="Pick a new password" /><button type="button" class="pweye" data-eye="fg-newpass-email" aria-label="Show or hide password">👁️</button></div>
+              <div class="mt"><button class="btn" id="btn-fg-email-reset" style="width:100%">Set my new password</button></div>
+            </div>
+          </details>
         </div>
       </div>
     </div>
 
     <div id="panel-signup" class="hidden">
       <div class="card auth-card">
-        <h2>New racer? Create your account</h2>
-        <p class="mut" style="margin:0;font-weight:600">Your own driver profile, your own garage, your own road to Stuy.</p>
-        <label class="flabel" for="su-name">Your name</label>
-        <input type="text" id="su-name" placeholder="First name" maxlength="24" />
-        <div id="su-name-err" class="hidden" style="margin-top:8px"></div>
-        <label class="flabel" for="su-pass">Password</label>
-        <div class="pwwrap"><input type="password" id="su-pass" autocomplete="new-password" placeholder="Something you'll remember" /><button type="button" class="pweye" data-eye="su-pass" aria-label="Show or hide password">👁️</button></div>
-        <label class="flabel" for="su-email">Parent or racer email <span class="mut">(optional — for password recovery only)</span></label>
-        <input type="email" id="su-email" placeholder="you@example.com" autocomplete="email" />
-        <div class="rowflex">
-          <div style="flex:1;min-width:120px">
-            <label class="flabel" for="su-age">Age</label>
-            <input type="number" id="su-age" min="5" max="15" value="11" />
+        <div id="su-form">
+          <h2>New racer? Let's go! 🏁</h2>
+          <p class="mut" style="margin:0;font-weight:600">Three quick steps and you're on the track.</p>
+
+          <label class="kid-label" for="su-name">🏎️ Pick your racer name</label>
+          <input type="text" id="su-name" class="kid-input" placeholder="e.g. SpeedyShahruz" maxlength="24" autocomplete="username" />
+          <div id="su-name-err" class="hidden" style="margin-top:8px"></div>
+
+          <span class="kid-label" id="su-grade-label">🎓 What grade are you in?</span>
+          <div class="grade-pills" id="grade-pills" role="group" aria-labelledby="su-grade-label">
+            <button type="button" class="grade-pill" data-grade="1">1</button>
+            <button type="button" class="grade-pill" data-grade="2">2</button>
+            <button type="button" class="grade-pill" data-grade="3">3</button>
+            <button type="button" class="grade-pill" data-grade="4">4</button>
+            <button type="button" class="grade-pill" data-grade="5">5</button>
+            <button type="button" class="grade-pill sel" data-grade="6">6</button>
+            <button type="button" class="grade-pill" data-grade="7">7</button>
+            <button type="button" class="grade-pill" data-grade="8">8</button>
           </div>
-          <div style="flex:1;min-width:120px">
-            <label class="flabel" for="su-grade">Grade</label>
-            <select id="su-grade">
-              <option value="1">1st grade</option>
-              <option value="2">2nd grade</option>
-              <option value="3">3rd grade</option>
-              <option value="4">4th grade</option>
-              <option value="5">5th grade</option>
-              <option value="6" selected>6th grade</option>
-              <option value="7">7th grade</option>
-              <option value="8">8th grade</option>
-            </select>
-          </div>
+
+          <label class="kid-label" for="su-pass">🔑 Make a password</label>
+          <div class="pwwrap"><input type="password" id="su-pass" class="kid-input" autocomplete="new-password" placeholder="Your secret password" /><button type="button" class="pweye" data-eye="su-pass" aria-label="Show or hide password">👁️</button></div>
+          <p class="kid-hint">Something you'll remember — like your favorite car + a number. At least 4 characters.</p>
+
+          <label class="kid-label" for="su-email">📧 Grown-up email for password help (optional)</label>
+          <input type="email" id="su-email" class="kid-input" placeholder="you@example.com" autocomplete="email" />
+          <p class="kid-hint">Only used if you forget your password — we can email a reset code. You can skip this and add it later in the Garage.</p>
+
+          <span class="kid-label">🏎️ Pick your F1 car — then make it yours</span>
+          <div id="su-car-picker"></div>
+          <p class="kid-hint">Your car and colors become your avatar everywhere — and you can change them anytime in the Garage.</p>
+
+          <div class="mt"><button class="btn" id="btn-signup" style="width:100%">Create my account</button></div>
         </div>
-        <label class="flabel">Pick your world</label>
-        <div class="theme-pick" id="theme-pick">
-          <button type="button" class="theme-opt sel" data-theme="racing">🏎️<small>Racing</small></button>
-          <button type="button" class="theme-opt" data-theme="quest">🏰<small>Quest</small></button>
-          <button type="button" class="theme-opt" data-theme="space">🚀<small>Space</small></button>
-          <button type="button" class="theme-opt" data-theme="ocean">🌊<small>Ocean</small></button>
-        </div>
-        <label class="flabel">Pick your F1 car — then make it yours</label>
-        <div id="su-car-picker"></div>
-        <p class="mut" style="font-weight:600;font-size:14px;margin:8px 0 0">Real Formula 1 cars only. Your car and colors become your avatar everywhere — and you can change them anytime in the Garage.</p>
-        <div class="mt"><button class="btn" id="btn-signup" style="width:100%">Create my account</button></div>
-        <div id="signup-result" class="hidden mt">
-          <p style="font-weight:700;margin:0 0 6px">⭐ Save your recovery code! If you forget your password, this code gets you back in — and if you added an email above, we can email you a reset code too.</p>
+
+        <div id="signup-result" class="hidden pit-screen">
+          <h2 style="font-size:30px;margin:0">🔑 Your Secret Pit Code!</h2>
+          <p style="font-weight:700;font-size:18px;margin:10px 0 0">Screenshot it or write it down — it's how you get back in if you forget your password.</p>
           <div class="rec-code" id="rec-code"></div>
-          <div class="mt"><button class="btn dark" id="btn-start-placement" style="width:100%">Saved it — take my Placement Lap →</button></div>
+          <div class="rowflex" style="justify-content:center">
+            <button type="button" class="btn ghost" id="btn-copy-pit" style="min-height:52px">📋 Copy my code</button>
+          </div>
+          <p class="kid-hint" id="pit-copy-msg" aria-live="polite"></p>
+          <div class="mt"><button class="btn btn-mega" id="btn-start-placement">I saved it, let's race! 🏁</button></div>
         </div>
       </div>
     </div>
@@ -695,6 +734,15 @@ footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:
         <p class="mut" style="font-weight:600;margin-top:0">Your car is your avatar — it shows on your profile, the family leaderboard and the track map. Switch cars or repaint anytime; it updates everywhere instantly.</p>
         <div id="garage-car-picker"></div>
         <div class="rowflex mt"><button class="btn ghost small" id="btn-test-sound" type="button">🔊 Test Sound</button><span class="mut" style="font-weight:600;font-size:14px">Tap to hear the engine — the quickest way to check your sound is working.</span></div>
+      </div>
+      <div class="card panel mt">
+        <h3>📧 Password help email</h3>
+        <p class="mut" style="font-weight:600;margin-top:0">Add a parent or racer email here. If you ever forget your password, we can email you a reset code. (Your Secret Pit Code always works too!)</p>
+        <div class="rowflex">
+          <input type="email" id="garage-email" placeholder="you@example.com" autocomplete="email" style="flex:1;min-width:200px" />
+          <button class="btn" id="btn-garage-email" type="button">Save email</button>
+        </div>
+        <div id="garage-email-msg" class="mt"></div>
       </div>
       <div class="card panel mt">
         <h3>🔧 The Garage Shop — spend your 🪙 coins</h3>
@@ -1448,7 +1496,7 @@ function makeProfile(name, pass, age, grade, theme, recovery, avatarCar, email){
           prog:blankProgress()};
 }
 
-var session = {user:null, signupTheme:"racing", loginTarget:null, pendingProfile:null,
+var session = {user:null, signupTheme:"racing", signupGrade:6, loginTarget:null, pendingProfile:null,
                signupCar:{variant:"v1", body:"#e63329", accent:"#20232a", rim:"#d7dae0"}};
 function P(){ return session.user ? session.user.prog : null; }
 var bpLastSavedJSON = "";
@@ -2574,12 +2622,69 @@ function renderGrownups(){
           return '<div style="margin-top:8px"><div class="rowflex" style="justify-content:space-between"><span style="font-weight:700;font-size:14px">'+esc(s)+'</span><span class="mut" style="font-weight:700;font-size:14px">'+v.right+'/'+v.total+' · '+pct+'%</span></div><div class="skillbar"><i style="width:'+pct+'%"></i></div></div>';
         }).join("") : '<p class="mut" style="font-weight:600">No questions answered yet.</p>') +
       '<p style="font-weight:600;margin:10px 0 0">Weak spots: '+(weak.length ? '<b>'+weak.map(esc).join(", ")+'</b> — these feed the Revenge Rematch list automatically.' : 'none flagged yet.')+'</p>' +
+      '<div class="mt"><button type="button" class="btn ghost small" data-aunt-reset="'+roster.indexOf(item)+'">🔑 Reset password</button></div>' +
+      '<div class="aunt-reset-box hidden" data-reset-box="'+roster.indexOf(item)+'">' +
+        '<label class="flabel" style="margin-top:0">New password for '+esc(pr.name)+'</label>' +
+        '<div class="rowflex"><input type="text" data-reset-input="'+roster.indexOf(item)+'" autocomplete="off" style="flex:1;min-width:160px" />' +
+        '<button type="button" class="btn small" data-reset-go="'+roster.indexOf(item)+'">Reset</button></div>' +
+        '<div data-reset-msg="'+roster.indexOf(item)+'"></div>' +
+      '</div>' +
       '</div>';
   });
   $("grow-grid").innerHTML = html;
+  bindAuntResets(roster);
+}
+/* Grown-ups password reset: the aunt sets a simple new password for a
+   racer who forgot theirs. Sends the same hash signup/login use. */
+function bindAuntResets(roster){
+  Array.prototype.forEach.call(document.querySelectorAll("[data-aunt-reset]"), function(btn){
+    btn.addEventListener("click", function(){
+      var i = btn.getAttribute("data-aunt-reset");
+      var box = document.querySelector('[data-reset-box="'+i+'"]');
+      var input = document.querySelector('[data-reset-input="'+i+'"]');
+      if(!box || !input) return;
+      var opening = box.classList.contains("hidden");
+      box.classList.toggle("hidden", !opening);
+      if(opening){
+        input.value = "race" + (10 + Math.floor(Math.random()*90));
+        input.focus(); input.select();
+      }
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-reset-go]"), function(btn){
+    btn.addEventListener("click", function(){
+      var i = parseInt(btn.getAttribute("data-reset-go"),10);
+      var item = roster[i]; if(!item) return;
+      var name = item.pr.name;
+      var input = document.querySelector('[data-reset-input="'+i+'"]');
+      var msgBox = document.querySelector('[data-reset-msg="'+i+'"]');
+      var newPw = input ? input.value.trim() : "";
+      function show(html){ if(msgBox) msgBox.innerHTML = html; }
+      if(newPw.length < 4){ show('<div class="err mt">Password needs at least 4 characters.</div>'); return; }
+      if(!cloudEnabled()){ show('<div class="err mt">Cloud is not connected, so the password can\'t be reset from here.</div>'); return; }
+      if(!bpAuntKey){ show('<div class="err mt">Unlock the cloud roster with the grown-ups password first (top of this view), then reset.</div>'); return; }
+      btn.disabled = true; btn.textContent = "Resetting…";
+      hashPassword(newPw, name).then(function(h){
+        return cloudPost({action:"auntResetPassword", auntPassword:bpAuntKey, name:name, newPasswordHash:h});
+      }).then(function(res){
+        btn.disabled = false; btn.textContent = "Reset";
+        if(res && res.ok){
+          var local = findProfile(name);
+          if(local){ local.pass = newPw; bpSaveLocal(); }
+          show('<div class="ok mt">✅ '+esc(name)+'\'s new password is:</div><div class="aunt-newpass">'+esc(newPw)+'</div><p class="mut" style="font-weight:600;text-align:center;margin:4px 0 0">Tell them to sign in with it.</p>');
+        } else {
+          show('<div class="err mt">'+esc((res && res.error) || "Reset failed — try again.")+'</div>');
+        }
+      }).catch(function(err){
+        btn.disabled = false; btn.textContent = "Reset";
+        show('<div class="err mt">'+esc(String((err && err.message) || "Couldn\'t reach the cloud — try again."))+'</div>');
+      });
+    });
+  });
 }
 function renderAll(){
   renderStats(); renderMap(); renderQuests(); renderShop(); renderRanks(); renderGrownups();
+  if(typeof renderGarageEmail === "function") renderGarageEmail();
 }
 
 /* ============================== GAME ENTRY POINTS ============================== */
@@ -2701,16 +2806,12 @@ function bindSprintQuits(){
 /* ============================== AUTH ============================== */
 function renderTiles(){
   var clb = $("cloud-login-box");
-  if(clb) clb.classList.toggle("hidden", !cloudEnabled());
+  if(clb) clb.classList.toggle("hidden", profiles.length > 0);
   var fen = $("fg-email-note");
-  if(fen) fen.textContent = cloudEnabled()
-    ? "We'll email a reset code to the address saved on the account."
-    : "Email reset turns on when the cloud is connected — the recovery code below works right now, even offline.";
+  if(fen) fen.textContent = "We'll email a code to the address saved on your account.";
   var html = "";
   if(!profiles.length){
-    html = cloudEnabled()
-      ? '<p class="mut" style="font-weight:600;margin-top:12px">No racers on this device yet. Already have an account? Use the ☁️ cloud login below — your progress follows you. New here? Create your account in the sign-up card. 🏁</p>'
-      : '<p class="mut" style="font-weight:600;margin-top:12px">No racers yet — be the first! Create your account in the sign-up card, pick your F1 car, and set your colors. 🏁</p>';
+    html = '<p class="mut" style="font-weight:600;margin-top:12px">No racers on this device yet. Already have a racer? Type your name and password below — your progress follows you! New here? Tap <b>🏁 Create Account</b> at the top.</p>';
   }
   profiles.forEach(function(pr, i){
     var done = Object.keys(pr.prog.done).length;
@@ -2729,8 +2830,8 @@ function renderTiles(){
       $("login-box").classList.remove("hidden");
       $("login-name").textContent = pr.name;
       $("login-pass").placeholder = "Your password";
-      $("btn-login-go").textContent = "Start engine 🏎️";
-      $("btn-forgot").classList.remove("hidden");
+      $("btn-login-go").textContent = "🏁 Let's race!";
+      $("cloud-login-box").classList.add("hidden");
       $("forgot-panel").classList.add("hidden");
       $("login-pass").value = "";
       $("login-pass").focus();
@@ -2787,44 +2888,45 @@ function doCloudLogin(name, pw, localProfile){
 $("btn-login-go").addEventListener("click", function(){
   var pr = session.loginTarget; if(!pr) return;
   var pw = $("login-pass").value;
+  if(!pw){ msg($("auth-msg"), "Type your password first — then tap 🏁 Let's race!"); $("login-pass").focus(); return; }
   if(cloudEnabled()){
     var btn = $("btn-login-go"); btn.disabled = true; btn.textContent = "☁️ Checking…";
     doCloudLogin(pr.name, pw, pr).then(function(cloudPr){
-      btn.disabled = false; btn.textContent = "Start engine 🏎️";
+      btn.disabled = false; btn.textContent = "🏁 Let's race!";
       msg($("auth-msg"), "");
       enterApp(cloudPr);
     }).catch(function(err){
-      btn.disabled = false; btn.textContent = "Start engine 🏎️";
+      btn.disabled = false; btn.textContent = "🏁 Let's race!";
       /* Server unreachable → local fallback keeps the game playable. */
       if(String(err && err.message).indexOf("bad-login") === -1 && pw === pr.pass){
         msg($("auth-msg"), "📴 Cloud didn't answer — you're in with this device's saved progress. It will sync when the cloud is back.", true);
         queueCloudSave(pr);
         enterApp(pr);
       } else {
-        msg($("auth-msg"), "🚫 Wrong password — try again, or use “Forgot password?” with your recovery code.");
+        msg($("auth-msg"), "Hmm, that password doesn't match. Try again — you got this! 💪");
       }
     });
     return;
   }
   if(pw === pr.pass){ enterApp(pr); }
-  else msg($("auth-msg"), "🚫 Wrong password — try again, or use “Forgot password?” with your recovery code.");
+  else msg($("auth-msg"), "Hmm, that password doesn't match. Try again — you got this! 💪");
 });
 $("btn-cloud-login").addEventListener("click", function(){
   var name = $("cloud-login-name").value.trim();
   var pw = $("cloud-login-pass").value;
-  if(name.length < 2){ msg($("auth-msg"), "Type your racer name first."); return; }
-  if(pw.length < 4){ msg($("auth-msg"), "Type your password (at least 4 characters)."); return; }
+  if(name.length < 2){ msg($("auth-msg"), "Type your racer name first 🏎️"); $("cloud-login-name").focus(); return; }
+  if(!pw){ msg($("auth-msg"), "Type your password — then tap 🏁 Let's race!"); $("cloud-login-pass").focus(); return; }
   var local = findProfile(name);
-  var btn = $("btn-cloud-login"); btn.disabled = true; btn.textContent = "☁️ Restoring…";
+  var btn = $("btn-cloud-login"); btn.disabled = true; btn.textContent = "🏁 Starting your engine…";
   doCloudLogin(name, pw, local).then(function(pr){
-    btn.disabled = false; btn.textContent = "☁️ Log in & restore my progress";
+    btn.disabled = false; btn.textContent = "🏁 Let's race!";
     renderTiles();
-    msg($("auth-msg"), "☁️ Welcome back, " + esc(pr.name) + "! Your progress came with you to this device.", true);
+    msg($("auth-msg"), "🎉 Welcome back, " + esc(pr.name) + "! Your progress came with you.", true);
     enterApp(pr);
   }).catch(function(){
-    btn.disabled = false; btn.textContent = "☁️ Log in & restore my progress";
+    btn.disabled = false; btn.textContent = "🏁 Let's race!";
     if(local && pw === local.pass){ queueCloudSave(local); enterApp(local); return; }
-    msg($("auth-msg"), "🚫 Couldn't log in with that name and password. Check the spelling — or if you're offline, create/use your profile on this device and it will sync later.");
+    msg($("auth-msg"), "Hmm, that name and password don't match. Check the spelling and try again — you got this! 💪");
   });
 });
 /* ---------- Sign In / Create Account tabs ---------- */
@@ -2839,6 +2941,13 @@ function showAuthTab(which){
 }
 $("tab-signin").addEventListener("click", function(){ showAuthTab("signin"); });
 $("tab-signup").addEventListener("click", function(){ showAuthTab("signup"); });
+$("btn-different-racer").addEventListener("click", function(){
+  var box = $("cloud-login-box");
+  var opening = box.classList.contains("hidden");
+  box.classList.toggle("hidden", !opening);
+  if(opening){ $("login-box").classList.add("hidden"); $("forgot-panel").classList.add("hidden"); msg($("auth-msg"), ""); $("cloud-login-name").focus(); }
+});
+$("btn-goto-signup").addEventListener("click", function(){ showAuthTab("signup"); $("su-name").focus(); });
 
 /* ---------- Show/hide password eyes ---------- */
 Array.prototype.forEach.call(document.querySelectorAll(".pweye"), function(b){
@@ -2856,16 +2965,19 @@ $("login-pass").addEventListener("keydown", function(e){ if(e.key === "Enter") $
 $("cloud-login-pass").addEventListener("keydown", function(e){ if(e.key === "Enter") $("btn-cloud-login").click(); });
 $("cloud-login-name").addEventListener("keydown", function(e){ if(e.key === "Enter") $("cloud-login-pass").focus(); });
 $("su-pass").addEventListener("keydown", function(e){ if(e.key === "Enter") $("btn-signup").click(); });
+if($("su-email")) $("su-email").addEventListener("keydown", function(e){ if(e.key === "Enter") $("btn-signup").click(); });
 
 /* ---------- Forgot password: email reset + recovery-code fallback ---------- */
 function openForgot(name){
   showAuthTab("signin");
   $("forgot-panel").classList.remove("hidden");
+  msg($("auth-msg"), "");
   if(name) $("fg-name").value = name;
   else if(session.loginTarget) $("fg-name").value = session.loginTarget.name;
   var pr = findProfile($("fg-name").value);
   if(pr && pr.email && !$("fg-email").value) $("fg-email").value = pr.email;
-  $("fg-name").focus();
+  try{ $("forgot-panel").scrollIntoView({behavior:"smooth", block:"start"}); }catch(e){}
+  if($("fg-name").value) $("fg-rec").focus(); else $("fg-name").focus();
 }
 $("btn-forgot").addEventListener("click", function(){ openForgot(session.loginTarget ? session.loginTarget.name : ""); });
 $("btn-forgot-main").addEventListener("click", function(){ openForgot(""); });
@@ -2873,7 +2985,7 @@ $("btn-forgot-main").addEventListener("click", function(){ openForgot(""); });
 function applyPasswordReset(pr, np){
   pr.pass = np; bpSaveLocal(); queueCloudSave(pr);
   if(cloudEnabled()) cloudSaveProfile(pr);
-  msg($("auth-msg"), "✅ Password reset! Sign in with your new password, " + esc(pr.name) + ".", true);
+  msg($("auth-msg"), "🎉 Done! Your new password is set, " + esc(pr.name) + " — type it below and let's race!", true);
   $("forgot-panel").classList.add("hidden");
   $("fg-email-step2").classList.add("hidden");
   session.loginTarget = pr;
@@ -2885,10 +2997,10 @@ function applyPasswordReset(pr, np){
 $("btn-fg-send").addEventListener("click", function(){
   var name = $("fg-name").value.trim();
   var email = $("fg-email").value.trim();
-  if(name.length < 2){ msg($("auth-msg"), "Type your racer name first, so we know whose password to reset."); return; }
-  if(email.indexOf("@") < 1 || email.indexOf(".") < 0){ msg($("auth-msg"), "That email doesn't look quite right — check it and try again."); return; }
+  if(name.length < 2){ msg($("auth-msg"), "Type your racer name at the top first 🏎️"); $("fg-name").focus(); return; }
+  if(email.indexOf("@") < 1 || email.indexOf(".") < 0){ msg($("auth-msg"), "That email doesn't look quite right — check it and try again 🙂"); return; }
   if(!cloudEnabled()){
-    msg($("auth-msg"), "📴 Email reset needs the cloud, which isn't connected yet. Use your recovery code below — it works right away, even offline!");
+    msg($("auth-msg"), "Hmm, email reset isn't working right now. Your Secret Pit Code above works right away — or ask your aunt! 💪");
     return;
   }
   var btn = $("btn-fg-send"); btn.disabled = true; btn.textContent = "☁️ Sending…";
@@ -2899,11 +3011,11 @@ $("btn-fg-send").addEventListener("click", function(){
       msg($("auth-msg"), "📧 Reset code sent! Check your email, type the code below, and pick a new password.", true);
       $("fg-code").focus();
     } else {
-      msg($("auth-msg"), "🚫 We couldn't match that name and email to an account. Check both and try again — or use your recovery code below.");
+      msg($("auth-msg"), "Hmm, that name and email don't match an account. Check both and try again — or use your Secret Pit Code above.");
     }
   }).catch(function(){
     btn.disabled = false; btn.textContent = "Email me a reset code";
-    msg($("auth-msg"), "📴 The cloud didn't answer. Check your connection and try again — or use your recovery code below, it works offline.");
+    msg($("auth-msg"), "Hmm, that didn't go through. Check your internet and try again — or use your Secret Pit Code above.");
   });
 });
 $("btn-fg-email-reset").addEventListener("click", function(){
@@ -2911,82 +3023,151 @@ $("btn-fg-email-reset").addEventListener("click", function(){
   var email = $("fg-email").value.trim();
   var code = $("fg-code").value.trim().toUpperCase();
   var np = $("fg-newpass-email").value;
-  if(name.length < 2){ msg($("auth-msg"), "Type your racer name first, so we know whose password to reset."); return; }
-  if(!code){ msg($("auth-msg"), "Type the reset code from your email."); return; }
-  if(np.length < 4){ msg($("auth-msg"), "New password needs at least 4 characters."); return; }
-  if(!cloudEnabled()){ msg($("auth-msg"), "📴 Email reset needs the cloud — use your recovery code below instead, it works right away."); return; }
+  if(name.length < 2){ msg($("auth-msg"), "Type your racer name at the top first 🏎️"); $("fg-name").focus(); return; }
+  if(!code){ msg($("auth-msg"), "Type the code from your email 📧"); return; }
+  if(np.length < 4){ msg($("auth-msg"), "Your new password needs at least 4 characters — like your favorite car + a number 🚗"); return; }
+  if(!cloudEnabled()){ msg($("auth-msg"), "Hmm, email reset isn't working right now. Your Secret Pit Code above works right away — or ask your aunt! 💪"); return; }
   var btn = $("btn-fg-email-reset"); btn.disabled = true; btn.textContent = "☁️ Resetting…";
   hashPassword(np, name).then(function(h){
     return cloudPost({action:"resetPasswordByEmail", name:name, email:email, code:code, newPassword:h});
   }).then(function(res){
-    btn.disabled = false; btn.textContent = "Reset my password";
+    btn.disabled = false; btn.textContent = "Set my new password";
     if(res && res.ok){
       var pr = findProfile(name);
       if(pr){ if(email) pr.email = email; if(res.token) cloudSetToken(pr.name, res.token); if(res.recoveryCode){ pr.recovery = res.recoveryCode; bpSaveLocal(); } applyPasswordReset(pr, np); }
       else {
         $("forgot-panel").classList.add("hidden");
         $("fg-email-step2").classList.add("hidden");
-        msg($("auth-msg"), "✅ Password reset! Use “Log in & restore” above with your new password to bring your progress to this device.", true);
+        msg($("auth-msg"), "🎉 Done! Tap 👋 Different racer above and sign in with your new password.", true);
       }
     } else {
-      msg($("auth-msg"), "🚫 That reset code didn't work — it may have expired. Tap “Email me a reset code” for a fresh one.");
+      msg($("auth-msg"), "Hmm, that code didn't work — it might be old. Tap “Email me a reset code” for a fresh one 🙂");
     }
   }).catch(function(){
-    btn.disabled = false; btn.textContent = "Reset my password";
-    msg($("auth-msg"), "📴 The cloud didn't answer. Check your connection and try again.");
+    btn.disabled = false; btn.textContent = "Set my new password";
+    msg($("auth-msg"), "Hmm, that didn't go through. Check your internet and try again 🙂");
   });
 });
 $("btn-fg-rec-reset").addEventListener("click", function(){
   var name = $("fg-name").value.trim();
-  var pr = findProfile(name) || session.loginTarget;
+  var pr = findProfile(name) || (session.loginTarget && session.loginTarget.name.toLowerCase() === name.toLowerCase() ? session.loginTarget : null);
   var code = $("fg-rec").value.trim().toUpperCase();
   var np = $("fg-newpass-rec").value;
-  if(!pr){ msg($("auth-msg"), "We couldn't find a racer named “" + esc(name) + "” on this device. Check the name — or try email reset above if your account is in the cloud."); return; }
-  if(!code){ msg($("auth-msg"), "Type your recovery code — the one from sign-up day."); return; }
-  if(np.length < 4){ msg($("auth-msg"), "New password needs at least 4 characters."); return; }
+  if(name.length < 2){ msg($("auth-msg"), "Type your racer name at the top first 🏎️"); $("fg-name").focus(); return; }
+  if(!code){ msg($("auth-msg"), "Type your Secret Pit Code — the one you saved when you made your racer 🔑"); $("fg-rec").focus(); return; }
+  if(np.length < 4){ msg($("auth-msg"), "Your new password needs at least 4 characters — like your favorite car + a number 🚗"); return; }
   function localCheck(){
-    if(!pr.recovery || code !== pr.recovery.toUpperCase()){ msg($("auth-msg"), "🚫 That recovery code doesn't match. Check the code from sign-up day and try again."); return; }
+    if(!pr){ msg($("auth-msg"), "Hmm, we couldn\'t find a racer named “" + esc(name) + "”. Check the spelling — or ask your aunt, she can reset it in 10 seconds! 💪"); return; }
+    if(!pr.recovery || code !== pr.recovery.toUpperCase()){ msg($("auth-msg"), "Hmm, that Secret Pit Code doesn\'t match. Check the code you saved and try again — you got this! 💪"); return; }
     applyPasswordReset(pr, np);
   }
   if(cloudEnabled()){
-    hashPassword(np, pr.name).then(function(h){
-      return cloudPost({action:"resetPassword", name:pr.name, recoveryCode:code, newPassword:h});
+    var btn = $("btn-fg-rec-reset"); btn.disabled = true; btn.textContent = "Setting your new password…";
+    hashPassword(np, name).then(function(h){
+      return cloudPost({action:"resetPassword", name:name, recoveryCode:code, newPassword:h});
     }).then(function(res){
+      btn.disabled = false; btn.textContent = "Set my new password";
       if(res && res.ok){
-        if(res.token) cloudSetToken(pr.name, res.token);
-        if(res.recoveryCode){ pr.recovery = res.recoveryCode; bpSaveLocal(); }
-        applyPasswordReset(pr, np); return;
+        if(pr){
+          if(res.token) cloudSetToken(pr.name, res.token);
+          if(res.recoveryCode){ pr.recovery = res.recoveryCode; bpSaveLocal(); }
+          applyPasswordReset(pr, np);
+        } else {
+          $("forgot-panel").classList.add("hidden");
+          $("cloud-login-box").classList.remove("hidden");
+          $("cloud-login-name").value = name;
+          $("cloud-login-pass").value = "";
+          msg($("auth-msg"), "🎉 Done! Type your new password below and let\'s race!", true);
+          $("cloud-login-pass").focus();
+        }
+        return;
       }
-      /* Server says no — fall back to the local code check so a kid
-         is never locked out by a backend hiccup. */
+      /* Server said no — try the code saved on this device, so a kid
+         is never locked out by a hiccup. */
       localCheck();
-    }).catch(localCheck);
+    }).catch(function(){
+      btn.disabled = false; btn.textContent = "Set my new password";
+      localCheck();
+    });
     return;
   }
   localCheck();
 });
-Array.prototype.forEach.call(document.querySelectorAll(".theme-opt"), function(b){
+/* ---------- Grade pills (big tap targets, no dropdown) ---------- */
+Array.prototype.forEach.call(document.querySelectorAll(".grade-pill"), function(b){
   b.addEventListener("click", function(){
-    Array.prototype.forEach.call(document.querySelectorAll(".theme-opt"), function(x){ x.classList.remove("sel"); });
+    Array.prototype.forEach.call(document.querySelectorAll(".grade-pill"), function(x){ x.classList.remove("sel"); });
     b.classList.add("sel");
-    session.signupTheme = b.getAttribute("data-theme");
+    session.signupGrade = parseInt(b.getAttribute("data-grade"),10) || 6;
   });
 });
 $("su-name").addEventListener("input", function(){
   var ne = $("su-name-err");
   if(ne){ ne.classList.add("hidden"); ne.innerHTML = ""; }
 });
+/* Name taken? Offer tappable alternatives instead of a dead end. */
+function showNameTaken(name, yoursHint){
+  var base = String(name || "").replace(/[^A-Za-z0-9]/g, "") || "Racer";
+  var ideas = [base + "Racer", "Turbo" + base, base + "7", base + "GP"].filter(function(x){
+    return x.toLowerCase() !== base.toLowerCase() && !findProfile(x);
+  }).slice(0,3);
+  var ne = $("su-name-err");
+  if(!ne) return;
+  ne.innerHTML = '<div class="err">That name is taken — try one of these 👇' +
+    (yoursHint ? '<br><span style="font-weight:600">If that racer is YOU, tap <b>🔑 Sign In</b> at the top instead!</span>' : '') +
+    '<div class="name-chips">' + ideas.map(function(x){
+      return '<button type="button" class="name-chip" data-name-idea="' + esc(x) + '">' + esc(x) + '</button>';
+    }).join("") + '</div></div>';
+  ne.classList.remove("hidden");
+  Array.prototype.forEach.call(ne.querySelectorAll("[data-name-idea]"), function(chip){
+    chip.addEventListener("click", function(){
+      $("su-name").value = chip.getAttribute("data-name-idea");
+      ne.classList.add("hidden"); ne.innerHTML = "";
+      msg($("auth-msg"), "");
+      $("su-pass").focus();
+    });
+  });
+  try{ ne.scrollIntoView({behavior:"smooth", block:"center"}); }catch(e){}
+}
+/* After signup: swap the form for the Secret Pit Code screen. */
+function showPitCode(pr){
+  $("rec-code").textContent = pr.recovery || "";
+  $("pit-copy-msg").textContent = "";
+  $("su-form").classList.add("hidden");
+  $("signup-result").classList.remove("hidden");
+  try{ $("signup-result").scrollIntoView({behavior:"smooth", block:"center"}); }catch(e){}
+}
+function resetSignupForm(){
+  $("su-form").classList.remove("hidden");
+  $("signup-result").classList.add("hidden");
+  $("su-name").value = ""; $("su-pass").value = ""; if($("su-email")) $("su-email").value = "";
+  var ne = $("su-name-err"); if(ne){ ne.classList.add("hidden"); ne.innerHTML = ""; }
+}
+$("btn-copy-pit").addEventListener("click", function(){
+  var code = $("rec-code").textContent.trim();
+  function done(){ $("pit-copy-msg").textContent = "✅ Copied! Paste it somewhere safe."; }
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = code; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }
+    catch(e){ $("pit-copy-msg").textContent = "Screenshot it instead — that works too! 📸"; }
+    document.body.removeChild(ta);
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(done).catch(fallback);
+  } else fallback();
+});
 $("btn-signup").addEventListener("click", function(){
   var ne0 = $("su-name-err");
   if(ne0){ ne0.classList.add("hidden"); ne0.innerHTML = ""; }
   var name = $("su-name").value.trim();
   var pw = $("su-pass").value;
-  var email = $("su-email").value.trim();
-  var age = parseInt($("su-age").value,10) || 11;
-  var grade = parseInt($("su-grade").value,10) || 6;
-  if(name.length < 2){ msg($("auth-msg"), "Tell us your name (at least 2 letters) so your profile is really yours."); return; }
-  if(pw.length < 4){ msg($("auth-msg"), "Pick a password with at least 4 characters."); return; }
-  if(email && (email.indexOf("@") < 1 || email.indexOf(".") < 0)){ msg($("auth-msg"), "That email doesn't look quite right — check it, or leave it blank. It's only for password recovery."); return; }
+  var email = $("su-email") ? $("su-email").value.trim() : "";
+  var grade = session.signupGrade || 6;
+  if(name.length < 2){ msg($("auth-msg"), "Pick a racer name first — at least 2 letters 🏎️"); $("su-name").focus(); return; }
+  if(pw.length < 4){ msg($("auth-msg"), "Your password needs at least 4 characters — like your favorite car + a number 🚗"); $("su-pass").focus(); return; }
+  if(email && (email.indexOf("@") < 1 || email.indexOf(".") < 0)){ msg($("auth-msg"), "That email doesn't look quite right — check it, or leave it blank and add it later 🙂"); $("su-email").focus(); return; }
   var existing = findProfile(name);
   var carSel = {variant:session.signupCar.variant, body:session.signupCar.body, accent:session.signupCar.accent, rim:session.signupCar.rim};
   /* MIGRATION: a profile with this name already lives on this device.
@@ -2994,16 +3175,13 @@ $("btn-signup").addEventListener("click", function(){
      racer just typed only if it matches, and push the kept progress
      to the cloud on first cloud signup. */
   if(existing){
-    if(existing.pass !== pw){
-      msg($("auth-msg"), "That name already has a profile on this device — tap it on the left and log in with its password. Your progress is safe and will sync to the cloud from there."); return;
-    }
-    if(email && !existing.email){ existing.email = email; bpSaveLocal(); }
+    if(existing.pass !== pw){ showNameTaken(name, true); return; }
+    if(email){ existing.email = email; bpSaveLocal(); }
     session.pendingProfile = existing;
     session.loginTarget = existing;
-    $("rec-code").textContent = existing.recovery;
-    $("signup-result").classList.remove("hidden");
-    msg($("auth-msg"), "☁️ Welcome back, " + esc(name) + " — this device already has your progress. Nothing was wiped; it's kept and will sync to the cloud.", true);
+    msg($("auth-msg"), "🎉 Welcome back, " + esc(name) + "! Your progress is safe and sound.", true);
     renderTiles();
+    showPitCode(existing);
     if(cloudEnabled()){
       cloudSignup(existing).then(function(res){
         if(res && res.ok && res.recovery){ existing.recovery = res.recovery; $("rec-code").textContent = res.recovery; bpSaveLocal(); }
@@ -3012,54 +3190,65 @@ $("btn-signup").addEventListener("click", function(){
     }
     return;
   }
-  var pr = makeProfile(name, pw, age, grade, session.signupTheme, genCode(), carSel, email);
+  var pr = makeProfile(name, pw, grade + 5, grade, session.signupTheme, genCode(), carSel, email);
   profiles.push(pr);
   bpSaveLocal();
   session.pendingProfile = pr;
-  $("rec-code").textContent = pr.recovery;
-  $("signup-result").classList.remove("hidden");
   sfxEngineStart();
   msg($("auth-msg"), "");
   renderTiles();
   if(cloudEnabled()){
-    var btn = $("btn-signup"); btn.disabled = true; btn.textContent = "☁️ Creating your cloud account…";
+    var btn = $("btn-signup"); btn.disabled = true; btn.textContent = "Creating your account…";
     cloudSignup(pr).then(function(res){
       btn.disabled = false; btn.textContent = "Create my account";
       if(res && res.ok){
-        if(res.recovery){ pr.recovery = res.recovery; $("rec-code").textContent = res.recovery; bpSaveLocal(); }
-        msg($("auth-msg"), "☁️ Cloud account created! Your progress now syncs — log in on any phone or tablet and it's all there. Save the recovery code below!", true);
+        if(res.recovery){ pr.recovery = res.recovery; bpSaveLocal(); }
+        showPitCode(pr);
       } else if(res && res.error === "exists"){
-        /* The cloud already has an account with this name (usernames
-           are how friends find each other, so they must be unique).
-           Undo the just-created local profile — it has zero progress
-           and the name isn't theirs — keep EVERYTHING else in the
-           form filled, and point the racer straight at the name box
-           so they only have to retype that one thing. */
+        /* The cloud already has a racer with this name (names are how
+           friends find each other, so they must be unique). Undo the
+           just-created local profile — it has zero progress and the
+           name isn't theirs — keep everything else in the form, and
+           offer tappable name ideas. */
         profiles = profiles.filter(function(x){ return x !== pr; });
         if(session.pendingProfile === pr) session.pendingProfile = null;
         bpSaveLocal(); renderTiles();
-        $("signup-result").classList.add("hidden");
         msg($("auth-msg"), "");
-        var ne = $("su-name-err");
-        if(ne){
-          ne.innerHTML = '<div class="err">🚫 <b>That racer name is taken</b> — pick a different one. Everything else you typed is still here!<br><span style="font-weight:600">If that account is YOURS, tap <b>🔑 Sign In</b> at the top instead and use “Log in &amp; restore”.</span></div>';
-          ne.classList.remove("hidden");
-        }
-        $("su-name").focus();
-        $("su-name").select();
+        showNameTaken(name, true);
       } else {
         queueCloudSave(pr);
-        msg($("auth-msg"), "📴 Account saved on this device — the cloud didn't confirm yet, so it's queued and will sync automatically when the cloud answers.", true);
+        showPitCode(pr);
       }
     }).catch(function(){
       btn.disabled = false; btn.textContent = "Create my account";
       queueCloudSave(pr);
-      msg($("auth-msg"), "📴 You're offline or the cloud is busy — your account lives on this device and will sync up automatically later. Save the recovery code below!", true);
+      showPitCode(pr);
     });
+  } else {
+    showPitCode(pr);
   }
 });
 $("btn-start-placement").addEventListener("click", function(){
-  if(session.pendingProfile) enterApp(session.pendingProfile);
+  var pr = session.pendingProfile;
+  session.pendingProfile = null;
+  resetSignupForm();
+  if(pr) enterApp(pr);
+});
+/* ---------- Garage: add/change password-help email ---------- */
+function renderGarageEmail(){
+  var inp = $("garage-email");
+  if(!inp || document.activeElement === inp) return;
+  inp.value = (session.user && session.user.email) || "";
+}
+$("btn-garage-email").addEventListener("click", function(){
+  var pr = session.user;
+  var email = $("garage-email").value.trim();
+  if(!pr || pr.name === "Grown-up guest"){ msg($("garage-email-msg"), "Sign in as a racer first 🏎️"); return; }
+  if(email && (email.indexOf("@") < 1 || email.indexOf(".") < 0)){ msg($("garage-email-msg"), "That email doesn\'t look quite right — check it and try again 🙂"); return; }
+  pr.email = email;
+  bpSaveLocal();
+  if(cloudEnabled()) cloudSaveProfile(pr);
+  msg($("garage-email-msg"), email ? "✅ Saved! If you forget your password, we can email a reset code to " + esc(email) + "." : "Email removed. Your Secret Pit Code still works for password resets 🔑", true);
 });
 $("btn-grownups-auth").addEventListener("click", function(){
   if(!session.user){
@@ -3083,8 +3272,10 @@ $("btn-logout").addEventListener("click", function(){
   if(sprint && sprint.timer) clearInterval(sprint.timer);
   showScreen("screen-auth");
   showAuthTab("signin");
+  resetSignupForm();
   renderTiles();
   $("login-box").classList.add("hidden");
+  $("forgot-panel").classList.add("hidden");
   msg($("auth-msg"), "👋 Logged out. Your progress is saved to your profile — see you at the next race!", true);
 });
 
