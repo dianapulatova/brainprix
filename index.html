@@ -245,6 +245,34 @@ label.flabel{display:block;font-weight:700;font-size:14px;margin:14px 0 6px;colo
 .connector{width:3px;height:20px;background:repeating-linear-gradient(180deg,var(--ink2) 0 5px,transparent 5px 10px);margin-left:37px;opacity:.5}
 .node-row.flip .connector{margin-left:0;margin-right:37px}
 
+/* ---------- Grade switcher + finish celebration ---------- */
+.grade-bar{margin-top:14px;padding:14px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.grade-chip-btn{
+  display:inline-flex;align-items:center;gap:8px;border:2px solid var(--red);background:var(--red-soft);
+  color:var(--ink);border-radius:999px;padding:10px 18px;font-weight:800;font-size:18px;min-height:52px;font-family:inherit;cursor:pointer;
+}
+.grade-chip-btn:active{transform:scale(.97)}
+.grade-bar .grade-hint{font-weight:600;color:var(--ink2);font-size:15px}
+.grade-picker{flex-basis:100%}
+.grade-picker p{margin:4px 0 10px;font-weight:700}
+.gpills{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:560px){.gpills{grid-template-columns:repeat(4,1fr);gap:8px}}
+.gpill{
+  min-height:64px;border:2px solid var(--line);background:var(--surface2);color:var(--ink);
+  border-radius:14px;font-size:22px;font-weight:800;font-family:inherit;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 2px;
+}
+.gpill small{font-size:12px;font-weight:700;color:var(--ink2)}
+.gpill.sel{background:var(--red);border-color:var(--red);color:#fff}
+.gpill.sel small{color:#ffd9d5}
+.celebration{
+  margin-top:14px;padding:22px 18px;text-align:center;border:2px solid var(--gold);
+  background:var(--surface);border-radius:18px;box-shadow:var(--shadow);
+}
+.celebration h3{margin:4px 0;font-size:30px}
+.celebration .win-big{font-size:56px}
+.celebration .gpills{max-width:520px;margin:12px auto 0;text-align:center}
+
 /* ---------- Quiz ---------- */
 .quiz-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
 .qprogress{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin:12px 0 4px}
@@ -595,6 +623,8 @@ footer{padding:26px 16px calc(20px + var(--bottom-pad));text-align:center;color:
         <p id="world-sub">20 levels from Pit Lane to the Stuyvesant finish line. Beat the boss races, build your car, and don't let the streak die.</p>
         <div class="checker"></div>
       </div>
+      <div class="card grade-bar" id="grade-bar"></div>
+      <div id="grade-celebration"></div>
       <div id="map-invites"></div>
       <div class="layout">
         <div class="card panel">
@@ -1015,8 +1045,66 @@ function blankProgress(){
     /* Racers this driver has battled in online challenges, most
        recent first — powers the one-tap "Race Again" list on the
        Race a Friend screen. */
-    opponents:[]
+    opponents:[],
+    /* Per-grade level progress: { "6": {done:{}, stars:{}}, ... }.
+       The flat done/stars above always mirror the CURRENT grade
+       (so older builds, the grown-ups roster counts and the cloud
+       "levels" mirror keep working), while gradeProgress keeps
+       every grade's progress separately — switching grades never
+       loses a star. Rides inside the existing state JSON. */
+    gradeProgress:{}
   };
+}
+/* ---------- Per-grade progress helpers ----------
+   Migration rule: a saved state with flat done/stars but no
+   gradeProgress (every racer before this update) is seeded under
+   the racer's current grade on first load, so existing kids see
+   identical progress. Union-merge everywhere: progress is never
+   dropped, only added to. */
+function bpCloneJSON(v){ try{ return JSON.parse(JSON.stringify(v || {})); }catch(e){ return {}; } }
+function bpValidGrade(g){ g = parseInt(g, 10); return (g >= 1 && g <= 8) ? g : 0; }
+function ensureGradeProgress(pr){
+  if(!pr || !pr.prog || !bpValidGrade(pr.grade)) return pr;
+  var p = pr.prog;
+  if(!p.done || typeof p.done !== "object") p.done = {};
+  if(!p.stars || typeof p.stars !== "object") p.stars = {};
+  if(!p.gradeProgress || typeof p.gradeProgress !== "object" || Array.isArray(p.gradeProgress)) p.gradeProgress = {};
+  var g = String(bpValidGrade(pr.grade));
+  var entry = p.gradeProgress[g];
+  if(!entry || typeof entry !== "object"){
+    p.gradeProgress[g] = {done:bpCloneJSON(p.done), stars:bpCloneJSON(p.stars)};
+  } else {
+    if(!entry.done || typeof entry.done !== "object") entry.done = {};
+    if(!entry.stars || typeof entry.stars !== "object") entry.stars = {};
+    Object.keys(p.done).forEach(function(k){ if(p.done[k]) entry.done[k] = true; });
+    Object.keys(p.stars).forEach(function(k){
+      entry.stars[k] = Math.max(entry.stars[k] || 0, Number(p.stars[k]) || 0);
+    });
+    p.done = bpCloneJSON(entry.done);
+    p.stars = bpCloneJSON(entry.stars);
+  }
+  return pr;
+}
+function syncGradeProgress(pr){
+  if(!pr || !pr.prog || !bpValidGrade(pr.grade)) return;
+  ensureGradeProgress(pr);
+  pr.prog.gradeProgress[String(bpValidGrade(pr.grade))] =
+    {done:bpCloneJSON(pr.prog.done), stars:bpCloneJSON(pr.prog.stars)};
+}
+function gradeEntry(pr, grade){
+  if(!pr || !pr.prog || !pr.prog.gradeProgress) return {done:{}, stars:{}};
+  return pr.prog.gradeProgress[String(grade)] || {done:{}, stars:{}};
+}
+function gradeDoneCount(pr, grade){
+  var e = gradeEntry(pr, grade), n = 0;
+  Object.keys(e.done || {}).forEach(function(k){ if(e.done[k]) n++; });
+  return n;
+}
+function gradeTrackLength(grade){
+  return trackOf({grade:grade, theme:"racing"}).length;
+}
+function isGradeFinished(pr, grade){
+  return !!pr && gradeDoneCount(pr, grade) >= gradeTrackLength(grade);
 }
 /* ================= LOCAL PERSISTENCE + CLOUD SYNC ENGINE =================
    Local-first: every profile is always saved on this device first
@@ -1047,7 +1135,7 @@ function blankProgress(){
    Challenge endpoints (createChallenge / joinChallenge /
    submitRun / challengeStandings) live on the same backend and
    power the online Race a Friend mode: a challenge is a
-   questionSetId ("bp1-g<grade>-mixed-<count>") plus a
+   questionSetId ("bp2-g<grade>-mixed-<count>"; bp1 ids from older races still rebuild with the legacy pool) plus a
    server-issued seed — every device rebuilds the identical
    question set locally with a seeded RNG, so friends race the
    SAME questions. Standings entries are {name, correct, timeSec,
@@ -1110,7 +1198,7 @@ function findProfile(name){
    (pace/rematch) records, and pace + lastPlayed from the most
    recently active side. The caller saves the merged state back to
    the server, so the union becomes the new cloud truth. */
-function mergeProgress(localProg, serverProg){
+function mergeProgress(localProg, serverProg, localGrade, serverGrade){
   if(!localProg) return serverProg;
   if(!serverProg) return localProg;
   var L = localProg, S = serverProg;
@@ -1157,6 +1245,39 @@ function mergeProgress(localProg, serverProg){
     });
   });
   merged.placementDone = !!(L.placementDone || S.placementDone);
+  /* Per-grade progress: union every grade entry from both sides.
+     A side with no gradeProgress (pre-update save) seeds its flat
+     done/stars under that side's grade. The flat done/stars of the
+     merged state mirror the grade the racer will land on (the
+     server's grade when known, else the local one) so levels from
+     two different grades never mix in one track view. */
+  merged.gradeProgress = {};
+  function addGradeEntry(grade, done, stars){
+    var g = bpValidGrade(grade); if(!g) return;
+    var key = String(g);
+    if(!merged.gradeProgress[key]) merged.gradeProgress[key] = {done:{}, stars:{}};
+    var e = merged.gradeProgress[key];
+    Object.keys(done || {}).forEach(function(k){ if(done[k]) e.done[k] = true; });
+    Object.keys(stars || {}).forEach(function(k){
+      e.stars[k] = Math.max(e.stars[k] || 0, num(stars[k]));
+    });
+  }
+  [[L, localGrade], [S, serverGrade]].forEach(function(pair){
+    var src = pair[0], sideGrade = pair[1];
+    if(src.gradeProgress && typeof src.gradeProgress === "object"){
+      Object.keys(src.gradeProgress).forEach(function(k){
+        var e = src.gradeProgress[k] || {};
+        addGradeEntry(k, e.done, e.stars);
+      });
+    }
+    addGradeEntry(sideGrade || 6, src.done, src.stars);
+  });
+  var landGrade = bpValidGrade(serverGrade) || bpValidGrade(localGrade) || 6;
+  var landEntry = merged.gradeProgress[String(landGrade)];
+  if(landEntry){
+    merged.done = bpCloneJSON(landEntry.done);
+    merged.stars = bpCloneJSON(landEntry.stars);
+  }
   /* Race Again opponents: union of both sides' lists (local order
      first — it's the most recently played-on list — then any names
      only the server side remembers). */
@@ -1184,7 +1305,7 @@ function mergeProgress(localProg, serverProg){
      silently dropped. */
   var handled = {xp:1, coins:1, streak:1, sprintBest:1, stars:1, done:1, gear:1,
                  questsClaimed:1, quests:1, skills:1, missed:1, placementDone:1,
-                 pace:1, lastPlayed:1, opponents:1};
+                 pace:1, lastPlayed:1, opponents:1, gradeProgress:1};
   [L, S].forEach(function(src){
     Object.keys(src).forEach(function(k){
       if(handled[k]) return;
@@ -1222,6 +1343,7 @@ function cloudPost(payload, timeoutMs){
     .then(function(t){ try{ return JSON.parse(t); }catch(e){ throw new Error("bad-server-reply"); } });
 }
 function bpSaveLocal(){
+  profiles.forEach(function(pr){ ensureGradeProgress(pr); });
   try{ bpLsSet(BP_LS_PROFILES, profiles.map(function(pr){
     return {name:pr.name, pass:pr.pass, age:pr.age, grade:pr.grade, theme:pr.theme,
             recovery:pr.recovery, avatarCar:pr.avatarCar, email:pr.email || "", prog:pr.prog};
@@ -1233,11 +1355,13 @@ function bpLoadLocal(){
   return raw.filter(function(r){ return r && r.name; }).map(function(r){
     var pr = makeProfile(r.name, r.pass || "", r.age || 11, r.grade || 6, r.theme || "racing", r.recovery || "", r.avatarCar, r.email || "");
     pr.prog = Object.assign(blankProgress(), r.prog || {});
+    ensureGradeProgress(pr);
     return pr;
   });
 }
 function queueCloudSave(pr){
   if(!cloudEnabled() || !pr) return;
+  ensureGradeProgress(pr);
   var q = bpLsGet(BP_LS_QUEUE) || {};
   q[pr.name.toLowerCase()] = { at: Date.now(), wire: profileToWire(pr), pass: pr.pass };
   bpLsSet(BP_LS_QUEUE, q);
@@ -1336,6 +1460,7 @@ function progFromWireState(state){
 }
 function cloudSaveProfile(pr){
   if(!cloudEnabled() || !pr) return Promise.resolve(false);
+  ensureGradeProgress(pr);
   queueCloudSave(pr);
   function attempt(){
     var car = carToBackend(pr.avatarCar);
@@ -1461,7 +1586,8 @@ function updateSyncChip(){
 function applyServerProfile(serverProfile, serverState, pwPlain){
   if(!serverProfile || !serverProfile.name) return null;
   var pr = findProfile(serverProfile.name);
-  var merged = mergeProgress(pr ? pr.prog : null, serverState || null);
+  var merged = mergeProgress(pr ? pr.prog : null, serverState || null,
+                             pr ? pr.grade : null, serverProfile.grade || (pr ? pr.grade : null));
   if(!pr){
     pr = makeProfile(serverProfile.name, pwPlain || "", serverProfile.age || 11,
       serverProfile.grade || 6, serverProfile.theme || "racing",
@@ -1484,6 +1610,7 @@ function applyServerProfile(serverProfile, serverState, pwPlain){
     if(serverProfile.recovery) pr.recovery = serverProfile.recovery;
   }
   if(merged) pr.prog = Object.assign(blankProgress(), merged);
+  ensureGradeProgress(pr);
   bpSaveLocal();
   return pr;
 }
@@ -1504,6 +1631,7 @@ function saveNote(){
   /* Local-first save + queued cloud push. Called after every
      meaningful change (XP, coins, levels, streak, quests, garage,
      car/colors, pace). Safe to call often — cloud pushes debounce. */
+  if(session.user) syncGradeProgress(session.user);
   bpSaveLocal();
   if(session.user && session.user.name !== "Grown-up guest") queueCloudSave(session.user);
   updateSyncChip();
@@ -1848,7 +1976,7 @@ function jrQ(q, ch, skill, ex, hint, passage){
   return {q:q, passage:passage || null, c:ch.c, a:ch.a, skill:skill, ex:ex, hint:"Coach hint: " + hint};
 }
 function jrBank(item, passage){
-  var h = item.hint || "";
+  var h = item.hint || "Read it again slowly — the answer is hiding in the words.";
   if(h && h.indexOf("Coach hint:") !== 0) h = "Coach hint: " + h;
   return {q:item.q, passage:passage || null, c:item.c.slice(), a:item.a, skill:item.skill, ex:item.ex, hint:h};
 }
@@ -1938,6 +2066,555 @@ var JR_EDIT3 = [
  {q:"Choose the correct sentence.", c:["The team are excited about the race.","The team is excited about the race.","The team be excited about the race.","The team were be excited about the race."], a:1, skill:"Editing — Verb Agreement", ex:"“Team” works as one group here, so it takes “is.”", hint:"The team acts as one group — one group takes “is.”"},
  {q:"Which sentence is written correctly?", c:["“Let's race,” said Mia.","“Let's race” said Mia.","Let's race, “said Mia.”","“Lets race,” said Mia."], a:0, skill:"Editing — Quotation Marks", ex:"The spoken words sit inside quotation marks, with a comma before the closing mark: “Let's race,” said Mia.", hint:"Mia's exact words go inside the marks — and “let's” needs its apostrophe."}
 ];
+
+/* ================= EXPANDED QUESTION BANK =================
+   Added so every level draws from a deep pool (15-20+ questions)
+   and replays feel fresh. All questions: 4 choices, one correct,
+   kid-friendly explanation. Choice order is shuffled at draw time
+   (see bpShuffleChoices), so the correct spot moves every run. */
+var JR_PHONICS2 = [
+ {q:"Which word starts with the SAME sound as BALL?", c:["Bird","Cat","Fish","Sun"], a:0, skill:"Phonics — First Sounds", ex:"Ball and Bird both start with the /b/ sound."},
+ {q:"Which word starts with the SAME sound as FISH?", c:["Dog","Fun","Moon","Pig"], a:1, skill:"Phonics — First Sounds", ex:"Fish and Fun both start with the /f/ sound."},
+ {q:"Which word starts with the SAME sound as MOON?", c:["Sun","Top","Milk","Egg"], a:2, skill:"Phonics — First Sounds", ex:"Moon and Milk both start with the /m/ sound: mmm."},
+ {q:"Which word starts with the SAME sound as TOP?", c:["Pig","Bus","Hen","Turtle"], a:3, skill:"Phonics — First Sounds", ex:"Top and Turtle both start with the /t/ sound."},
+ {q:"Which word RHYMES with CAKE?", c:["Lake","Cup","Dog","Sun"], a:0, skill:"Phonics — Rhyming Words", ex:"Cake and Lake rhyme — they both end with the -ake sound."},
+ {q:"Which word RHYMES with PIG?", c:["Pat","Big","Sun","Top"], a:1, skill:"Phonics — Rhyming Words", ex:"Pig and Big rhyme — they both end with -ig."},
+ {q:"Which word RHYMES with BOAT?", c:["Bat","Book","Goat","Bus"], a:2, skill:"Phonics — Rhyming Words", ex:"Boat and Goat rhyme — they both end with -oat."},
+ {q:"Which word ENDS with the same sound as CAT?", c:["Cap","Can","Cake","Hat"], a:3, skill:"Phonics — Last Sounds", ex:"Cat and Hat both end with the /t/ sound."},
+ {q:"Which word has the same MIDDLE sound as PIG?", c:["Big","Peg","Pug","Bag"], a:0, skill:"Phonics — Vowel Sounds", ex:"Pig and Big both have the short /i/ sound in the middle."},
+ {q:"Which word has the same MIDDLE sound as CUP?", c:["Cap","Sun","Cop","Keep"], a:1, skill:"Phonics — Vowel Sounds", ex:"Cup and Sun both have the short /u/ sound in the middle."},
+ {q:"Which word is the word “we”?", c:["me","be","we","he"], a:2, skill:"Reading — Sight Words", ex:"The word is spelled w-e: we, like “we can race!”"},
+ {q:"Which word is the word “see”?", c:["sea","say","she","see"], a:3, skill:"Reading — Sight Words", ex:"The word is spelled s-e-e: see, like “I see the car.”"},
+ {q:"Which letter makes the first sound in APPLE?", c:["A","B","P","L"], a:0, skill:"Phonics — Letter Sounds", ex:"Apple starts with A, which makes the short /a/ sound."}
+];
+var JR_SHAPES2 = [
+ {q:"How many sides does a square have?", c:["4","3","5","6"], a:0, skill:"Math — Shapes", ex:"A square has 4 sides, all the same length."},
+ {q:"Which shape has 5 points like a twinkle in the sky?", c:["Circle","Star","Square","Oval"], a:1, skill:"Math — Shapes", ex:"A star has 5 points — count them!"},
+ {q:"Which shape is long and round, like an egg?", c:["Triangle","Square","Oval","Star"], a:2, skill:"Math — Shapes", ex:"An oval is a stretched-out circle, shaped like an egg."},
+ {q:"A pizza slice with a pointy end looks most like which shape?", c:["Circle","Square","Rectangle","Triangle"], a:3, skill:"Math — Shapes", ex:"A pizza slice is pointy like a triangle."},
+ {q:"Which shape has 4 corners?", c:["Square","Circle","Triangle","Oval"], a:0, skill:"Math — Shapes", ex:"A square has 4 corners — one at each end of its sides."}
+];
+var JR_PASS1B = [
+ {title:"Mia's Dog", text:"Mia has a dog. The dog is small. It runs fast. Mia laughs and runs too.", qs:[
+   {q:"What does Mia have?", c:["A cat","A dog","A bird","A fish"], a:1, skill:"Reading — Short Story", ex:"The story says: “Mia has a dog.”"},
+   {q:"How does the dog run?", c:["Slowly","It does not run","Fast","Backward"], a:2, skill:"Reading — Short Story", ex:"The story says: “It runs fast.”"}]},
+ {title:"The Big Cake", text:"Mom makes a cake. The cake is big. Tom eats a bite. Yum, yum, yum!", qs:[
+   {q:"Who makes the cake?", c:["Tom","Dad","A cat","Mom"], a:3, skill:"Reading — Short Story", ex:"The first sentence says: “Mom makes a cake.”"},
+   {q:"How does Tom feel about the cake?", c:["He likes it","He is sad","He is sleepy","He does not eat it"], a:0, skill:"Reading — Short Story", ex:"Tom eats a bite and says “Yum” — he likes it!"}]},
+ {title:"Rain Day", text:"Rain falls down. Sam has boots. Splash, splash! Sam jumps in a puddle.", qs:[
+   {q:"What does Sam wear on his feet?", c:["Socks","Boots","Skates","Sandals"], a:1, skill:"Reading — Short Story", ex:"The story says: “Sam has boots.”"},
+   {q:"Where does Sam jump?", c:["On a bed","In a pool","In a puddle","On a bus"], a:2, skill:"Reading — Short Story", ex:"“Sam jumps in a puddle.” Splash!"}]},
+ {title:"The Baby Bird", text:"A baby bird is in a nest. It calls for food. Mama bird brings a worm. The baby bird is happy.", qs:[
+   {q:"Where is the baby bird?", c:["In a tree house","In a box","In the water","In a nest"], a:3, skill:"Reading — Short Story", ex:"The story says the baby bird “is in a nest.”"},
+   {q:"What does Mama bird bring?", c:["A worm","A seed cake","A fish","A leaf"], a:0, skill:"Reading — Short Story", ex:"“Mama bird brings a worm” for the baby."}]}
+];
+var JR_PASS2B = [
+ {title:"The Class Garden", text:"Ms. Rosa's class planted tomato seeds in cups on the windowsill. Every morning, two students watered the cups and wrote down how tall the sprouts were. After three weeks, green leaves stretched toward the sun. The class cheered when the first tiny tomato appeared, no bigger than a marble.", qs:[
+   {q:"What did the students do every morning?", c:["Picked tomatoes","Watered the cups and measured the sprouts","Moved the cups outside","Read to the plants"], a:1, skill:"Reading — Details", ex:"“Every morning, two students watered the cups and wrote down how tall the sprouts were.”"},
+   {q:"How big was the first tomato?", c:["As big as a ball","As big as a pumpkin","No bigger than a marble","As big as a cup"], a:2, skill:"Reading — Details", ex:"The first tomato was “no bigger than a marble.”"},
+   {q:"Why did the leaves stretch toward the window?", c:["They were reaching for the sun","The wind pushed them","They wanted water","The cups were too small"], a:0, skill:"Reading — Inference", ex:"Plants grow toward sunlight — the leaves “stretched toward the sun.”"}]},
+ {title:"The Snow Fort", text:"After the big snow, Jamal and his sister built a fort in the yard. They packed snow into buckets to make strong blocks, then stacked the blocks into walls. Their dad brought hot cocoa in a thermos. Inside the fort, the wind could not reach them, and it felt almost warm.", qs:[
+   {q:"How did they make the fort's blocks?", c:["They cut ice with a saw","They used cardboard boxes","They packed snow into buckets","They rolled giant snowballs"], a:2, skill:"Reading — Details", ex:"“They packed snow into buckets to make strong blocks.”"},
+   {q:"What did their dad bring?", c:["Hot cocoa","Blankets","A shovel","Sandwiches"], a:0, skill:"Reading — Details", ex:"“Their dad brought hot cocoa in a thermos.”"},
+   {q:"Why did it feel almost warm inside the fort?", c:["There was a fire inside","The walls blocked the wind","The sun melted the snow","They wore three coats"], a:1, skill:"Reading — Cause & Effect", ex:"“Inside the fort, the wind could not reach them, and it felt almost warm.”"}]},
+ {title:"The Helpful Bus Driver", text:"Every day, Mr. Park drove the number 9 bus past the library. One rainy afternoon, he saw an old woman hurrying with heavy bags. He waited at the stop with the door open until she climbed aboard, even though the light had turned green. “Nobody should have to run in the rain,” he said.", qs:[
+   {q:"Why did Mr. Park wait with the door open?", c:["The bus was broken","He was lost","An old woman with heavy bags was hurrying to the stop","He wanted to rest"], a:2, skill:"Reading — Cause & Effect", ex:"He saw “an old woman hurrying with heavy bags” and waited for her."},
+   {q:"What does Mr. Park's action show about him?", c:["He is kind and patient","He is always late","He dislikes rain","He is in a hurry"], a:0, skill:"Reading — Character", ex:"Waiting in the rain so she would not have to run shows kindness and patience."},
+   {q:"When did this happen?", c:["On a sunny morning","On a rainy afternoon","At night","During a snowstorm"], a:1, skill:"Reading — Details", ex:"It was “one rainy afternoon.”"}]},
+ {title:"Frogs in Spring", text:"In spring, frogs return to the pond where they were born. The males sing loudly to call for mates, and soon the water is full of jelly-like eggs. Each egg hatches into a tadpole with a long tail. Slowly, legs grow, the tail shrinks, and the tadpole becomes a frog that can hop onto land.", qs:[
+   {q:"Where do frogs return in spring?", c:["To the ocean","To a cave","To the pond where they were born","To a river far away"], a:2, skill:"Reading — Details", ex:"“Frogs return to the pond where they were born.”"},
+   {q:"What hatches from a frog egg?", c:["A tadpole","A tiny frog with legs","A fish","A turtle"], a:0, skill:"Reading — Details", ex:"“Each egg hatches into a tadpole with a long tail.”"},
+   {q:"What happens to the tadpole's tail as it grows?", c:["It gets longer","It shrinks","It turns into wings","It stays forever"], a:1, skill:"Reading — Details", ex:"“Legs grow, the tail shrinks, and the tadpole becomes a frog.”"}]}
+];
+var JR_EDIT2B = [
+ {q:"Which sentence is written correctly?", c:["the cat is soft.","The cat is soft","The cat is soft.","The Cat Is Soft."], a:2, skill:"Editing — Capitals & Periods", ex:"A sentence starts with a capital letter and ends with a period: “The cat is soft.”"},
+ {q:"Which sentence is written correctly?", c:["I live in new york.","i live in New York.","I live in New York","I live in New York."], a:3, skill:"Editing — Capital Places", ex:"New York is a place name, so both words get capitals — and the sentence needs its period."},
+ {q:"Which word is written correctly?", c:["Friday","friday","FRIDAYY","Fridai"], a:0, skill:"Editing — Capital Days", ex:"Days of the week start with a capital letter: Friday."},
+ {q:"Which sentence asks a question the right way?", c:["Where is my hat.","where is my hat?","Where is my hat?","Where is my hat!"], a:2, skill:"Editing — Question Marks", ex:"A question starts with a capital and ends with a question mark."},
+ {q:"Which sentence is written correctly?", c:["We saw lions tigers and bears.","We saw lions, tigers, and bears.","We saw, lions tigers and bears.","We saw lions tigers, and bears"], a:1, skill:"Editing — Commas in a List", ex:"Commas separate the animals in the list: lions, tigers, and bears."},
+ {q:"Choose the correct sentence.", c:["The dogs bark loud.","The dog barks loud.","The dog bark loud.","The dogs barks loud."], a:1, skill:"Editing — Verb Agreement", ex:"One dog barks. (Many dogs bark — no -s.)"},
+ {q:"Choose the correct sentence.", c:["He go to school.","He goes to school.","He going to school.","He gos to school."], a:1, skill:"Editing — Verb Agreement", ex:"With “he,” the verb is “goes.”"},
+ {q:"Which name is written correctly?", c:["dr. smith","Dr. smith","Dr. Smith","DR SMITH"], a:2, skill:"Editing — Capital Names", ex:"Names and titles start with capital letters: Dr. Smith."},
+ {q:"Which sentence is written correctly?", c:["My birthday is in june.","my birthday is in June.","My birthday is in June","My birthday is in June."], a:3, skill:"Editing — Capital Months", ex:"Months get capital letters: June. The sentence also needs its period."},
+ {q:"Choose the correct sentence.", c:["They is my friends.","They are my friends.","They be my friends.","They am my friends."], a:1, skill:"Editing — Verb Agreement", ex:"With “they,” the correct word is “are.”"},
+ {q:"Which sentence is written correctly?", c:["Watch out for the puddle!","watch out for the puddle!","Watch out for the puddle","Watch Out For The Puddle!"], a:0, skill:"Editing — Exclamation Marks", ex:"An excited warning starts with a capital and ends with an exclamation mark."},
+ {q:"Which sentence is written correctly?", c:["I have a red, blue and green kite.","I have a red blue, and green kite.","I have a red, blue, and green kite.","I have a red blue and green, kite."], a:2, skill:"Editing — Commas in a List", ex:"Each color in the list is separated by a comma: red, blue, and green."}
+];
+var JR_PASS3B = [
+ {title:"The Night Market", text:"Every Friday, the empty parking lot by the river turned into a night market. Lanterns glowed above stalls of dumplings, corn, and sweet rice cakes. Nia's favorite stall sold handmade kites shaped like fish. She saved her allowance for three weeks, and on the fourth Friday, she finally bought the red one. It hung above her bed all winter, waiting for spring wind.", qs:[
+   {q:"Where was the night market held?", c:["In a school gym","In a parking lot by the river","On a boat","In a shopping mall"], a:1, skill:"Reading — Details", ex:"“The empty parking lot by the river turned into a night market.”"},
+   {q:"How did Nia pay for the kite?", c:["Her grandmother gave it to her","She traded a book for it","She saved her allowance for three weeks","She won it in a game"], a:2, skill:"Reading — Details", ex:"“She saved her allowance for three weeks” before buying the red kite."},
+   {q:"Why did the kite hang above her bed all winter?", c:["It was broken","She was waiting for spring wind to fly it","It was too big for the closet","Her room needed decoration"], a:1, skill:"Reading — Inference", ex:"It hung there “waiting for spring wind” — winter is not kite weather."}]},
+ {title:"How Bees Talk", text:"Honeybees cannot speak, but they can dance. When a bee finds flowers full of nectar, it returns to the hive and wiggles in a figure-eight pattern. The angle of the dance tells other bees which direction to fly, and the length of the wiggle tells them how far away the flowers are. Soon, dozens of bees head out on the exact same route.", qs:[
+   {q:"What does the angle of the bee's dance tell the other bees?", c:["How sweet the nectar is","Which direction to fly","How many flowers there are","When to sleep"], a:1, skill:"Reading — Details", ex:"“The angle of the dance tells other bees which direction to fly.”"},
+   {q:"What does the length of the wiggle tell them?", c:["How far away the flowers are","How old the bee is","How big the hive is","Which bee found the flowers"], a:0, skill:"Reading — Details", ex:"“The length of the wiggle tells them how far away the flowers are.”"},
+   {q:"Which sentence best states the main idea?", c:["Bees love flowers","Bees communicate directions through a dance","Hives are crowded places","Nectar is sweet"], a:1, skill:"Reading — Main Idea", ex:"The whole passage explains how the dance gives directions — that is the main idea."}]},
+ {title:"The Longest Day", text:"On the longest day of the year, the sun rose before five in the morning and did not set until after eight at night. Grandpa said the extra light was a gift, so the family ate dinner on the porch and played cards until the fireflies came out. “In winter we hurry inside,” he laughed. “Today, the day itself is the party.”", qs:[
+   {q:"What time did the sun set on the longest day?", c:["Before five","At noon","After eight at night","At six"], a:2, skill:"Reading — Details", ex:"The sun “did not set until after eight at night.”"},
+   {q:"Why did the family eat dinner on the porch?", c:["The kitchen was being painted","They wanted to enjoy the extra daylight","It was too hot inside","Grandpa insisted every day"], a:1, skill:"Reading — Inference", ex:"Grandpa called the extra light “a gift,” so they stayed outside to enjoy it."},
+   {q:"What does Grandpa mean by “the day itself is the party”?", c:["They planned a birthday party","The long, bright day is something to celebrate","Parties should last all day","Winter days are better"], a:1, skill:"Reading — Figurative Language", ex:"He means the gift of extra daylight is itself worth celebrating."}]},
+ {title:"The Map in the Attic", text:"While helping clean the attic, Yusuf found a rolled-up map in a tin tube. It showed his own town, but the streets had different names, and a railroad ran where the park is now. His grandmother laughed when she saw it. “That is the town I grew up in,” she said. They framed the map and hung it in the hallway, next to a new map of the same streets.", qs:[
+   {q:"Where did Yusuf find the map?", c:["In the library","In a tin tube in the attic","Under his bed","At a yard sale"], a:1, skill:"Reading — Details", ex:"He found “a rolled-up map in a tin tube” while cleaning the attic."},
+   {q:"How was the town on the old map different?", c:["It was near the ocean","The streets had different names and a railroad ran through it","It had no houses","It was much bigger"], a:1, skill:"Reading — Details", ex:"“The streets had different names, and a railroad ran where the park is now.”"},
+   {q:"Why did they hang the old map next to a new one?", c:["To compare how the town has changed","The hallway needed two frames","Grandmother wanted to sell them","To hide a crack in the wall"], a:0, skill:"Reading — Inference", ex:"Side by side, the two maps show how the same streets changed over time."}]}
+];
+var JR_EDIT3B = [
+ {q:"Which sentence uses commas correctly?", c:["Dear Grandma, thank you for the book.","Dear, Grandma thank you for the book.","Dear Grandma thank you, for the book.","Dear Grandma thank you for, the book."], a:0, skill:"Editing — Commas", ex:"In a letter, a comma follows the greeting: “Dear Grandma,”"},
+ {q:"Which sentence is written correctly?", c:["The childrens toys are everywhere.","The children's toys are everywhere.","The childrens' toys are everywhere.","The children toys' are everywhere."], a:1, skill:"Editing — Apostrophes", ex:"The toys belong to the children: children's."},
+ {q:"Which word is the correct contraction for “do not”?", c:["dont","do'nt","don't","don'ot"], a:2, skill:"Editing — Contractions", ex:"“Do not” squeezes into “don't” — the apostrophe replaces the missing o."},
+ {q:"Which sentence is written correctly?", c:["We drove to chicago in April.","We drove to Chicago in april.","we drove to Chicago in April.","We drove to Chicago in April."], a:3, skill:"Editing — Capitalization", ex:"Chicago is a city and April is a month — both capitalized, and so is the first word."},
+ {q:"Which word completes the sentence? “Tomorrow, we ___ to the zoo.”", c:["will go","went","goes yesterday","gone"], a:0, skill:"Editing — Verb Tense", ex:"“Tomorrow” is the future, so “will go” is correct."},
+ {q:"Which is the BEST way to combine these sentences? “The soup was hot. I waited for it to cool.”", c:["The soup was hot I waited for it to cool.","The soup was hot, so I waited for it to cool.","The soup was hot, waited to cool.","I waited the soup hot to cool."], a:1, skill:"Editing — Combining Sentences", ex:"“So” connects the reason (hot soup) with the result (waiting)."},
+ {q:"Which word completes the sentence? “The dog wagged ___ tail.”", c:["it's","its","its'","it"], a:1, skill:"Editing — Homophones", ex:"“Its” shows the tail belongs to the dog. “It's” means “it is.”"},
+ {q:"Which sentence is punctuated correctly?", c:["Before the race, we stretched our legs.","Before, the race we stretched our legs.","Before the race we, stretched our legs.","Before the race we stretched, our legs."], a:0, skill:"Editing — Commas", ex:"A comma follows the opening phrase “Before the race.”"},
+ {q:"Choose the correct sentence.", c:["The box of crayons are on the desk.","The box of crayons is on the desk.","The box of crayons be on the desk.","The box of crayons were be on the desk."], a:1, skill:"Editing — Verb Agreement", ex:"The subject is “box” (one box), so the verb is “is.”"},
+ {q:"Which sentence is written correctly?", c:["“Time for dinner” called Dad.","“Time for dinner,” called Dad.","Time for dinner, “called Dad.”","“Time for dinner,” called dad."], a:1, skill:"Editing — Quotation Marks", ex:"Dad's exact words go inside quotation marks with a comma before the closing mark."},
+ {q:"Which sentence uses commas correctly?", c:["On Saturday, June 5, we have a recital.","On Saturday June, 5 we have a recital.","On, Saturday June 5 we have a recital.","On Saturday June 5, we, have a recital."], a:0, skill:"Editing — Commas", ex:"Commas separate the day from the date and follow the date: “Saturday, June 5,”"},
+ {q:"Which word completes the sentence? “Please put the book over ___.”", c:["their","there","they're","theirs"], a:1, skill:"Editing — Homophones", ex:"“There” tells where — over there. “Their” shows ownership."}
+];
+var PASS4 = [
+ {title:"The School Fair", text:"For the school fair, Ana's class built a ring-toss game from cardboard and painted bottles. At first, nobody could win, because the rings were too small. Ana suggested making bigger rings so younger kids had a chance. By the end of the day, their booth had the longest line at the fair.", qs:[
+   {q:"Why could nobody win the game at first?", c:["The bottles were too tall","The rings were too small","The booth was hidden","It rained all day"], a:1, skill:"Reading — Cause & Effect", ex:"“Nobody could win, because the rings were too small.”"},
+   {q:"What change did Ana suggest?", c:["Painting the bottles again","Making bigger rings","Charging more tickets","Moving the booth"], a:1, skill:"Reading — Details", ex:"“Ana suggested making bigger rings so younger kids had a chance.”"},
+   {q:"What happened by the end of the day?", c:["Their booth had the longest line","The game broke","They ran out of prizes","The fair closed early"], a:0, skill:"Reading — Details", ex:"“Their booth had the longest line at the fair.”"}]},
+ {title:"A Home for Birds", text:"When the old oak tree in the park was cut down, the birds that nested there had nowhere to go. A scout troop built twelve wooden birdhouses and hung them on the fence. Within a month, sparrows and wrens had moved into almost every house. The park ranger said the birds did not seem to mind the new neighborhood at all.", qs:[
+   {q:"Why did the birds need new homes?", c:["A storm blew their nests away","Their oak tree was cut down","The park closed","Other birds chased them"], a:1, skill:"Reading — Cause & Effect", ex:"“When the old oak tree in the park was cut down, the birds that nested there had nowhere to go.”"},
+   {q:"Who built the birdhouses?", c:["The park ranger","A scout troop","A construction crew","The birds themselves"], a:1, skill:"Reading — Details", ex:"“A scout troop built twelve wooden birdhouses.”"},
+   {q:"How many birdhouses did they build?", c:["Six","Ten","Twelve","Twenty"], a:2, skill:"Reading — Details", ex:"They built “twelve wooden birdhouses and hung them on the fence.”"}]},
+ {title:"The Water Cycle", text:"Water on Earth never really goes away; it just keeps moving. The sun heats water in lakes and oceans, and it rises into the air as vapor. High up, the vapor cools and gathers into clouds. Eventually the water falls back as rain or snow, collects in rivers, and the journey starts all over again.", qs:[
+   {q:"What causes water to rise into the air?", c:["The wind","The sun heats it","Clouds pull it up","Rivers push it"], a:1, skill:"Reading — Cause & Effect", ex:"“The sun heats water in lakes and oceans, and it rises into the air as vapor.”"},
+   {q:"What happens when vapor cools high in the sky?", c:["It turns into snow right away","It gathers into clouds","It falls into rivers","It disappears"], a:1, skill:"Reading — Details", ex:"“High up, the vapor cools and gathers into clouds.”"},
+   {q:"Which sentence best states the main idea?", c:["Rain is cold","Water keeps moving in a cycle","Oceans are very big","Clouds are made of cotton"], a:1, skill:"Reading — Main Idea", ex:"The passage follows water through its whole journey — it “just keeps moving.”"}]},
+ {title:"Marco's Practice", text:"Marco wanted to make the soccer team, but his kicks kept flying over the goal. His older sister told him to practice aiming at a small target instead of kicking as hard as he could. Every afternoon, Marco aimed at a bucket in the yard. At tryouts, his shots were not the strongest, but they were the most accurate on the field.", qs:[
+   {q:"What problem did Marco have at first?", c:["He ran too slowly","His kicks flew over the goal","He forgot his shoes","He was afraid of the ball"], a:1, skill:"Reading — Details", ex:"“His kicks kept flying over the goal.”"},
+   {q:"What advice did his sister give him?", c:["Kick as hard as possible","Practice aiming at a small target","Run laps every day","Join a different team"], a:1, skill:"Reading — Details", ex:"She told him “to practice aiming at a small target instead of kicking as hard as he could.”"},
+   {q:"What was special about Marco's shots at tryouts?", c:["They were the strongest","They were the most accurate","They were the highest","Nobody noticed them"], a:1, skill:"Reading — Details", ex:"“They were not the strongest, but they were the most accurate on the field.”"}]},
+ {title:"The Lighthouse Cat", text:"For ten years, a cat named Biscuit lived at the lighthouse with keeper Mr. Doyle. Every evening, Biscuit climbed the stairs ahead of him, as if checking that each step was safe. Sailors swore the cat could hear fog coming before anyone else. When Mr. Doyle retired, Biscuit moved to his cottage — but they still walked to the lighthouse every Sunday.", qs:[
+   {q:"What did Biscuit do every evening?", c:["Slept by the door","Climbed the stairs ahead of Mr. Doyle","Hid from the light","Chased seagulls"], a:1, skill:"Reading — Details", ex:"“Every evening, Biscuit climbed the stairs ahead of him.”"},
+   {q:"What did sailors believe about Biscuit?", c:["He could swim","He could hear fog coming before anyone else","He was afraid of water","He belonged to them"], a:1, skill:"Reading — Details", ex:"“Sailors swore the cat could hear fog coming before anyone else.”"},
+   {q:"What did Mr. Doyle and Biscuit do after he retired?", c:["Moved to another lighthouse","Walked to the lighthouse every Sunday","Never returned","Sailed around the world"], a:1, skill:"Reading — Details", ex:"“They still walked to the lighthouse every Sunday.”"}]},
+ {title:"Why Leaves Change Color", text:"In autumn, many leaves turn red, orange, and gold. The green color in leaves comes from a substance that helps trees make food from sunlight. As days grow shorter, trees stop making that substance, and the green fades away. The other colors were in the leaves all along — autumn simply uncovers them.", qs:[
+   {q:"What makes leaves green?", c:["Rain","A substance that helps trees make food from sunlight","Cold weather","The soil"], a:1, skill:"Reading — Details", ex:"“The green color in leaves comes from a substance that helps trees make food from sunlight.”"},
+   {q:"Why does the green fade in autumn?", c:["Trees stop making the green substance as days shorten","Leaves get painted by frost","Insects eat the green part","The sun turns orange"], a:0, skill:"Reading — Cause & Effect", ex:"“As days grow shorter, trees stop making that substance, and the green fades away.”"},
+   {q:"Where were the red and gold colors before autumn?", c:["In the roots","They were in the leaves all along","In the air","They appear from nowhere"], a:1, skill:"Reading — Details", ex:"“The other colors were in the leaves all along — autumn simply uncovers them.”"}]}
+];
+var PASS5 = [
+ {title:"The Library Card", text:"When Dev finally got his own library card, he treated it like a passport. He could borrow books about sharks, space, and secret codes — three at a time, all by himself. The librarian, Ms. Chen, stamped his first checkout with a smile. “A card like this,” she said, “can take you anywhere, as long as you bring the books back on time.”", qs:[
+   {q:"Why does the author compare the library card to a passport?", c:["It has Dev's photo on it","It lets him travel to new places through books","It is hard to get","It must be renewed every year"], a:1, skill:"Reading — Figurative Language", ex:"Like a passport, the card “can take you anywhere” — through the books he borrows."},
+   {q:"How many books could Dev borrow at a time?", c:["One","Two","Three","As many as he wanted"], a:2, skill:"Reading — Details", ex:"He could borrow “three at a time, all by himself.”"},
+   {q:"What condition did Ms. Chen mention?", c:["He must read every day","He must bring the books back on time","He must share with his sister","He must pay a fee"], a:1, skill:"Reading — Details", ex:"“As long as you bring the books back on time.”"}]},
+ {title:"The Bridge of Ice", text:"Every winter, the river between the two villages froze solid enough to walk across. Children slid to school on the ice, and farmers hauled firewood on sleds. But the elders always tested the ice with a long pole before anyone crossed. “The river gives us a bridge,” they said, “but it decides when the bridge is open.”", qs:[
+   {q:"How did children get to school in winter?", c:["By boat","They slid across the frozen river","By bus","They stayed home"], a:1, skill:"Reading — Details", ex:"“Children slid to school on the ice.”"},
+   {q:"Why did the elders test the ice with a pole?", c:["To catch fish","To make sure it was strong enough to cross safely","To break it up","To measure the river"], a:1, skill:"Reading — Inference", ex:"They tested it “before anyone crossed” — to be sure the ice could hold people."},
+   {q:"What do the elders mean by “it decides when the bridge is open”?", c:["The river freezes and melts on its own schedule","Someone guards the bridge","The bridge has a gate","Boats control the crossing"], a:0, skill:"Reading — Figurative Language", ex:"The ice forms and melts by nature, not by people's wishes — the river “decides.”"}]},
+ {title:"Seed Savers", text:"Mrs. Alvarez kept a drawer of envelopes, each labeled with a plant name and a year. Inside were seeds from the best tomatoes, beans, and peppers in her garden. She explained that seeds from plants that thrived in local soil would grow strong plants again next year. Every spring, she shared envelopes with neighbors, who returned seeds from their own best harvests in the fall.", qs:[
+   {q:"What was inside Mrs. Alvarez's envelopes?", c:["Recipes","Seeds from her best plants","Photographs","Dried flowers"], a:1, skill:"Reading — Details", ex:"“Inside were seeds from the best tomatoes, beans, and peppers in her garden.”"},
+   {q:"Why did she save seeds from plants that thrived locally?", c:["They were the prettiest","They would grow strong plants again in the same soil","They cost the most","They grew the fastest indoors"], a:1, skill:"Reading — Cause & Effect", ex:"Seeds from plants that thrived in local soil “would grow strong plants again next year.”"},
+   {q:"What did neighbors do in the fall?", c:["Bought new envelopes","Returned seeds from their best harvests","Planted tomatoes","Cleaned her garden"], a:1, skill:"Reading — Details", ex:"Neighbors “returned seeds from their own best harvests in the fall.”"}]}
+];
+var PASS6 = [
+ {title:"The Night Train", text:"The night train carried mail, newspapers, and a single passenger car through the mountains. Conductor Rosa knew every curve of the track and every family at the tiny stations. When snow blocked the pass one January, she organized the passengers to share food and stories until the plow arrived at dawn. The delay became the story everyone told for years — not the night they were stuck, but the night strangers became neighbors.", qs:[
+   {q:"What did the night train carry?", c:["Only passengers","Mail, newspapers, and one passenger car","Coal and timber","Animals to market"], a:1, skill:"Reading — Details", ex:"It “carried mail, newspapers, and a single passenger car.”"},
+   {q:"How did Rosa handle the snow delay?", c:["She sent everyone home","She organized passengers to share food and stories","She drove the plow herself","She canceled the trip"], a:1, skill:"Reading — Details", ex:"“She organized the passengers to share food and stories until the plow arrived.”"},
+   {q:"Why is the delay remembered fondly?", c:["The train arrived early","Strangers became neighbors that night","The snow was beautiful","Everyone got a refund"], a:1, skill:"Reading — Main Idea", ex:"It was remembered as “the night strangers became neighbors.”"}]},
+ {title:"How Bridges Hold", text:"A suspension bridge hangs its roadway from thick steel cables draped over tall towers. The cables carry the weight of the deck and everything on it, pulling against massive anchors buried in concrete at each end. Because the load spreads through the cables instead of pressing straight down, suspension bridges can span distances that would crush ordinary supports.", qs:[
+   {q:"What holds up the roadway of a suspension bridge?", c:["Wooden posts","Thick steel cables over tall towers","The water below","Concrete walls"], a:1, skill:"Reading — Details", ex:"It “hangs its roadway from thick steel cables draped over tall towers.”"},
+   {q:"What do the cables pull against?", c:["The towers only","Massive anchors buried in concrete","The roadway","Boats passing under"], a:1, skill:"Reading — Details", ex:"The cables pull “against massive anchors buried in concrete at each end.”"},
+   {q:"Why can suspension bridges span such long distances?", c:["They are made of lighter materials","The load spreads through cables instead of pressing straight down","They float on water","They have no weight limit"], a:1, skill:"Reading — Cause & Effect", ex:"“Because the load spreads through the cables instead of pressing straight down,” they can span farther."}]},
+ {title:"The Cartographer's Daughter", text:"Elena grew up watching her father draw maps of coastlines he had never seen, working from sailors' notes. When a captain complained that a bay on the map was drawn too wide, her father did not argue. He handed Elena the pen. “A map is a promise,” he said. “Fix the promise.” She redrew the bay from the captain's measurements, and from that day, sailors asked for maps signed by both of them.", qs:[
+   {q:"How did Elena's father draw coastlines he had never seen?", c:["From photographs","From sailors' notes","From imagination","From other maps only"], a:1, skill:"Reading — Details", ex:"He worked “from sailors' notes.”"},
+   {q:"What does “A map is a promise” mean?", c:["Maps are expensive","People trust maps to be accurate, so they must be correct","Maps should be kept secret","Every map tells a story"], a:1, skill:"Reading — Figurative Language", ex:"Sailors rely on maps for safety; a wrong bay breaks that trust — the “promise.”"},
+   {q:"What changed after Elena redrew the bay?", c:["Her father stopped drawing","Sailors asked for maps signed by both of them","The captain bought the shop","Elena left home"], a:1, skill:"Reading — Details", ex:"“From that day, sailors asked for maps signed by both of them.”"}]}
+];
+var PASS7 = [
+ {title:"The Glassblower's Apprentice", text:"In the workshop, the furnace never truly cooled. Tomas learned first to gather molten glass on the end of a pipe, turning it constantly so gravity would not pull it lopsided. His master rarely praised him, but one evening she set his first unbroken vase on the shelf beside her own work. Tomas understood: in that workshop, shelf space was the highest compliment.", qs:[
+   {q:"Why did Tomas turn the pipe constantly?", c:["To cool the glass faster","So gravity would not pull the glass lopsided","To make the glass change color","Because the pipe was heavy"], a:1, skill:"Reading — Cause & Effect", ex:"He turned it “so gravity would not pull it lopsided.”"},
+   {q:"How did the master show approval?", c:["She gave him a raise","She praised him loudly","She placed his vase beside her own work","She let him leave early"], a:2, skill:"Reading — Inference", ex:"She “set his first unbroken vase on the shelf beside her own work” — “shelf space was the highest compliment.”"},
+   {q:"Which word best describes the master?", c:["Careless","Reserved but fair","Talkative","Impatient"], a:1, skill:"Reading — Character", ex:"She “rarely praised him” yet recognized good work — reserved but fair."}]},
+ {title:"Tides", text:"Twice a day, the ocean creeps up the shore and then retreats, as if breathing. The moon's gravity pulls on Earth's water, raising a bulge on the side facing the moon and another on the opposite side. As Earth rotates through these bulges, coastal towns pass through high and low tide. The sun plays a smaller role, strengthening or weakening the moon's pull depending on their alignment.", qs:[
+   {q:"What mainly causes tides?", c:["Wind","The moon's gravity pulling on Earth's water","Ocean currents","Earthquakes"], a:1, skill:"Reading — Cause & Effect", ex:"“The moon's gravity pulls on Earth's water, raising a bulge…”"},
+   {q:"Why are there two high tides a day?", c:["The sun and moon each make one","Earth rotates through two bulges of water","Waves push water in twice","Rivers flood twice daily"], a:1, skill:"Reading — Details", ex:"There is a bulge facing the moon and “another on the opposite side,” and Earth rotates through both."},
+   {q:"What role does the sun play in tides?", c:["None at all","It strengthens or weakens the moon's pull","It causes all tides","It stops tides at night"], a:1, skill:"Reading — Details", ex:"“The sun plays a smaller role, strengthening or weakening the moon's pull.”"}]},
+ {title:"The Archivist", text:"In the basement of the city library, Mr. Okafor repaired torn pages with tissue so thin it vanished against the paper. He believed a city that lost its records would start inventing its past. When the flood came, volunteers formed a chain to carry boxes upstairs, and the oldest maps survived. Months later, a student writing about the flood found Mr. Okafor's own note in the archive: “We saved the paper. The paper will save the memory.”", qs:[
+   {q:"Why did Mr. Okafor value old records?", c:["They were worth money","A city that loses its records starts inventing its past","He liked basements","They were easy to repair"], a:1, skill:"Reading — Inference", ex:"“He believed a city that lost its records would start inventing its past.”"},
+   {q:"How were the oldest maps saved during the flood?", c:["They were waterproof","Volunteers formed a chain to carry boxes upstairs","The flood missed the basement","They were copied online"], a:1, skill:"Reading — Details", ex:"“Volunteers formed a chain to carry boxes upstairs, and the oldest maps survived.”"},
+   {q:"What does “The paper will save the memory” mean?", c:["Paper lasts forever","Preserved records keep the city's history alive","Memories are written on paper","The archive is a bank"], a:1, skill:"Reading — Figurative Language", ex:"Saving the documents preserves the memory of what happened for future readers."}]}
+];
+var PASS8 = [
+ {title:"The Committee", text:"The committee had been appointed to choose a design for the new plaza, but after six meetings it had produced only a list of objections. Each member defended a different priority — shade, parking, cost, history — and treated compromise as surrender. When the mayor finally imposed a deadline, the members discovered, to their surprise, that they agreed on most things. What they had lacked was not consensus but a reason to stop performing disagreement.", qs:[
+   {q:"Why had the committee made so little progress?", c:["It had no members","Members treated compromise as surrender and defended separate priorities","The mayor blocked every design","There was no money for the plaza"], a:1, skill:"Reading — Cause & Effect", ex:"Each member defended a priority “and treated compromise as surrender.”"},
+   {q:"What changed when the mayor imposed a deadline?", c:["Members resigned","Members discovered they agreed on most things","The plaza was canceled","A new committee was appointed"], a:1, skill:"Reading — Details", ex:"“The members discovered, to their surprise, that they agreed on most things.”"},
+   {q:"The phrase “performing disagreement” suggests the members were —", c:["acting in a play","arguing partly to appear principled rather than to resolve anything","secretly in agreement from the start","following the mayor's orders"], a:1, skill:"Reading — Inference", ex:"Their disagreement was partly a performance — they lacked “a reason to stop performing” it."}]},
+ {title:"On Forgetting", text:"We tend to treat forgetting as a failure of memory, but neuroscientists increasingly view it as one of memory's essential functions. A brain that retained every detail would drown in trivia, unable to generalize. Forgetting prunes the irrelevant so that patterns can emerge; the student who forgets the exact wording of every lecture but retains its argument has not failed to learn. She has, in a sense, finished learning.", qs:[
+   {q:"How do neuroscientists increasingly view forgetting?", c:["As a disease","As an essential function of memory","As a sign of laziness","As impossible to study"], a:1, skill:"Reading — Main Idea", ex:"They view it “as one of memory's essential functions.”"},
+   {q:"What problem would perfect retention cause?", c:["The brain would overheat","It would drown in trivia and be unable to generalize","Sleep would become unnecessary","Learning would be too fast"], a:1, skill:"Reading — Cause & Effect", ex:"“A brain that retained every detail would drown in trivia, unable to generalize.”"},
+   {q:"The example of the student suggests that learning is complete when —", c:["every word is memorized","the argument is retained even as exact wording fades","lectures are recorded","forgetting stops entirely"], a:1, skill:"Reading — Inference", ex:"Retaining the argument while forgetting exact wording means she has “finished learning.”"}]},
+ {title:"The Cartel of Silence", text:"In the fishing village, everyone knew the cannery was dumping waste into the bay at night, and everyone knew that everyone knew. Yet no one spoke, because the cannery employed half the village and silence felt like loyalty. It was the schoolteacher, who owed the cannery nothing, who finally wrote to the newspaper. Her letter did not reveal a secret; it merely made it impossible to pretend there was one.", qs:[
+   {q:"Why did villagers stay silent about the dumping?", c:["They did not know about it","The cannery employed half the village and silence felt like loyalty","They supported pollution","The bay was far away"], a:1, skill:"Reading — Cause & Effect", ex:"“The cannery employed half the village and silence felt like loyalty.”"},
+   {q:"Why was the schoolteacher able to speak?", c:["She owned the cannery","She owed the cannery nothing","She was leaving town","She was anonymous"], a:1, skill:"Reading — Details", ex:"She was “the schoolteacher, who owed the cannery nothing.”"},
+   {q:"The last sentence implies the letter's power came from —", c:["revealing unknown facts","ending the pretense that the problem was secret","threatening the cannery","praising the village"], a:1, skill:"Reading — Inference", ex:"It “did not reveal a secret; it merely made it impossible to pretend there was one.”"}]},
+ {title:"The Invention of the Weekend", text:"The two-day weekend feels like a law of nature, but it is barely a century old. Factory owners first granted Saturday afternoons off partly to accommodate workers' religious observances and partly to reduce absenteeism on Mondays. Labor unions then pressed for the full two days, arguing that rest made workers more productive, not less. What began as a scheduling compromise hardened into a cultural expectation so deep that questioning it now sounds eccentric.", qs:[
+   {q:"Why did factory owners first grant Saturday afternoons off?", c:["Pure generosity","Religious observances and reducing Monday absenteeism","Government orders","Machines needed repairs"], a:1, skill:"Reading — Cause & Effect", ex:"It was “partly to accommodate workers' religious observances and partly to reduce absenteeism on Mondays.”"},
+   {q:"What argument did labor unions make for two days?", c:["Workers deserved luxury","Rest made workers more productive","Factories should close entirely","Weekends would boost shopping"], a:1, skill:"Reading — Details", ex:"They argued “that rest made workers more productive, not less.”"},
+   {q:"The author calls the weekend a “scheduling compromise” to emphasize that it —", c:["was always planned","emerged from negotiation rather than natural law","is about to disappear","only applies to factories"], a:1, skill:"Reading — Inference", ex:"It “feels like a law of nature” but actually came from compromise — the contrast is the point."}]},
+ {title:"The Translator", text:"When translating poetry, Mara insisted that fidelity to the words could betray the poem. A literal rendering preserved every image and lost the music; a free one kept the music and smuggled in images of her own. Her solution was to translate each poem twice — once for meaning, once for sound — and then negotiate between the two drafts like a mediator between quarreling twins. The result pleased neither purists nor poets, which she took as evidence she had done her job.", qs:[
+   {q:"What problem does Mara face in translating poetry?", c:["She does not know the language","Literal translation loses the music; free translation adds her own images","Poems are too long","Publishers refuse poetry"], a:1, skill:"Reading — Details", ex:"“A literal rendering preserved every image and lost the music; a free one kept the music and smuggled in images of her own.”"},
+   {q:"What is Mara's solution?", c:["Translate only prose","Translate twice — for meaning and for sound — then negotiate between drafts","Ask the poet to rewrite","Use a dictionary for every word"], a:1, skill:"Reading — Details", ex:"She translates “each poem twice — once for meaning, once for sound — and then negotiate[s] between the two drafts.”"},
+   {q:"Why does pleasing neither purists nor poets suggest success to Mara?", c:["She dislikes both groups","A balanced translation inevitably disappoints both extremes","Criticism proves fame","She wants to quit"], a:1, skill:"Reading — Inference", ex:"If both extremes are dissatisfied, the compromise likely balanced meaning and music."}]},
+ {title:"The Last Lighthouse Keeper", text:"Automation came to the lighthouse in the form of a sensor, a solar panel, and a letter thanking Elias for thirty-one years of service. He did not resent the machines; the light would burn whether or not he polished the lens. What he mourned was the logbook — the daily record of weather, wrecks, and whales that no sensor would keep in sentences. On his final evening, he wrote one last entry: “Light burning. Sea calm. Keeper, for once, unnecessary and content.”", qs:[
+   {q:"How did automation arrive at the lighthouse?", c:["A new keeper replaced Elias","A sensor, a solar panel, and a thank-you letter","The lighthouse was demolished","Ships stopped passing"], a:1, skill:"Reading — Details", ex:"It came “in the form of a sensor, a solar panel, and a letter thanking Elias.”"},
+   {q:"What did Elias mourn most?", c:["His salary","The logbook's daily record in sentences","The cottage","Polishing the lens"], a:1, skill:"Reading — Details", ex:"“What he mourned was the logbook — the daily record of weather, wrecks, and whales.”"},
+   {q:"The final log entry suggests Elias felt —", c:["bitter and angry","at peace with being replaced","afraid of the sea","eager to return"], a:1, skill:"Reading — Inference", ex:"“Keeper, for once, unnecessary and content” — he is at peace."}]}
+];
+var EDIT4 = [
+ {q:"Which sentence is written correctly?", c:["We visited the zoo on saturday.","We visited the Zoo on Saturday.","We visited the zoo on Saturday.","we visited the zoo on Saturday."], a:2, skill:"Editing — Capitalization", ex:"Saturday is a day of the week, so it is capitalized; “zoo” is a common noun and stays lowercase."},
+ {q:"Which sentence is punctuated correctly?", c:["After the game we ate pizza, and drank juice.","After the game, we ate pizza and drank juice.","After, the game we ate pizza and drank juice.","After the game we ate, pizza and drank juice."], a:1, skill:"Editing — Commas", ex:"A comma follows the opening phrase “After the game.” No comma is needed before “and drank.”"},
+ {q:"Choose the correct sentence.", c:["The team of runners were tired.","The team of runners was tired.","The team of runners be tired.","The team of runners are be tired."], a:1, skill:"Editing — Subject–Verb Agreement", ex:"The subject is “team” (one group), so the verb is “was.”"},
+ {q:"Which word completes the sentence? “The cat licked ___ paws.”", c:["it's","its","its'","it"], a:1, skill:"Editing — Apostrophes", ex:"“Its” shows possession — the paws belong to the cat."},
+ {q:"Which revision best combines these sentences? “The bell rang. We lined up.”", c:["The bell rang, we lined up.","When the bell rang, we lined up.","The bell rang we lined up.","Lined up, the bell rang we."], a:1, skill:"Editing — Combining Sentences", ex:"“When the bell rang, we lined up” joins both ideas smoothly."},
+ {q:"Which sentence is a complete sentence?", c:["Because it was raining outside.","Running to catch the bus.","The bus arrived at eight o'clock.","While we waited at the corner."], a:2, skill:"Editing — Sentence Structure", ex:"Only “The bus arrived at eight o'clock” has a subject and a complete verb."},
+ {q:"Which sentence uses commas correctly?", c:["We bought pencils, paper and, glue.","We bought pencils paper, and glue.","We bought pencils, paper, and glue.","We bought, pencils, paper and glue."], a:2, skill:"Editing — Commas", ex:"Items in a list are separated by commas: pencils, paper, and glue."},
+ {q:"Choose the correct verb: “Each of the students ___ a book.”", c:["have","has","having","be have"], a:1, skill:"Editing — Subject–Verb Agreement", ex:"“Each” is singular, so it takes “has.”"},
+ {q:"Which sentence is written correctly?", c:["“Let's go,” said the coach.","“Let's go” said the coach.","Let's go, “said the coach.”","“Lets go,” said the coach."], a:0, skill:"Editing — Quotation Marks", ex:"The coach's exact words go in quotation marks, with a comma before the closing mark."},
+ {q:"Which word completes the sentence? “We are going to ___ house after school.”", c:["there","they're","their","theirs"], a:2, skill:"Editing — Word Choice", ex:"“Their” shows the house belongs to them."},
+ {q:"Which sentence has correct parallel structure?", c:["She likes reading, to draw, and singing.","She likes reading, drawing, and singing.","She likes to read, drawing, and sing.","She likes read, draw, and singing."], a:1, skill:"Editing — Parallel Structure", ex:"Reading, drawing, singing — all three use the same -ing form."},
+ {q:"Which sentence is punctuated correctly?", c:["My brother, who is ten, loves chess.","My brother who is ten, loves chess.","My brother, who is ten loves chess.","My brother who, is ten, loves chess."], a:0, skill:"Editing — Commas", ex:"The extra information “who is ten” is set off by a pair of commas."},
+ {q:"Choose the correct sentence.", c:["Yesterday we walk to the library.","Yesterday we walked to the library.","Yesterday we walks to the library.","Yesterday we walking to the library."], a:1, skill:"Editing — Verb Tense", ex:"“Yesterday” needs past tense: walked."},
+ {q:"Which transition best connects the ideas? “It rained all morning. ___, the picnic was moved indoors.”", c:["However","For example","As a result","Meanwhile"], a:2, skill:"Editing — Transitions", ex:"Moving indoors was the result of the rain — “As a result” shows cause and effect."},
+ {q:"Which sentence capitalizes correctly?", c:["We saw the statue of liberty in june.","We saw the Statue of Liberty in June.","We saw the Statue of liberty in June.","we saw the Statue of Liberty in June."], a:1, skill:"Editing — Capitalization", ex:"Statue of Liberty is a name and June is a month — both capitalized."},
+ {q:"Which revision fixes the run-on? “The dog barked it chased the ball.”", c:["The dog barked, it chased the ball.","The dog barked as it chased the ball.","The dog barked it chased, the ball.","Barked the dog chased ball it."], a:1, skill:"Editing — Sentence Structure", ex:"“As” joins the two ideas into one correct sentence."},
+ {q:"Choose the correct pronoun: “Maria and ___ are going to the park.”", c:["me","I","myself","mine"], a:1, skill:"Editing — Pronouns", ex:"As part of the subject, the correct form is “Maria and I.”"},
+ {q:"Which sentence uses an apostrophe correctly?", c:["The girls' team won the game.","The girls team' won the game.","The girl's team won the game's.","The girls team's won the game."], a:0, skill:"Editing — Apostrophes", ex:"The team belongs to the girls (more than one), so it is “girls'.”"}
+];
+var EDIT5 = [
+ {q:"Which sentence is punctuated correctly?", c:["“Watch out for the ice,” warned the skater.","“Watch out for the ice” warned the skater.","Watch out for the ice, “warned the skater.”","“Watch out, for the ice,” warned the skater."], a:0, skill:"Editing — Punctuation", ex:"The spoken words sit inside quotation marks with a comma before the closing mark."},
+ {q:"Choose the correct sentence.", c:["Neither of the answers are correct.","Neither of the answers is correct.","Neither of the answers be correct.","Neither of the answers were be correct."], a:1, skill:"Editing — Subject–Verb Agreement", ex:"“Neither” is singular, so the verb is “is.”"},
+ {q:"Which revision is clearest? “The teacher told the student that she had won.” (Both could have won.)", c:["The teacher told the student, “You have won!”","She told her that she had won it.","The teacher she told the student won.","Told the student the teacher she won."], a:0, skill:"Editing — Clarity", ex:"Direct quotation removes the confusion about who “she” is."},
+ {q:"Which sentence uses commas correctly?", c:["On July 4 1776, the declaration was adopted.","On July 4, 1776, the declaration was adopted.","On, July 4, 1776 the declaration was adopted.","On July, 4, 1776, the declaration was adopted."], a:1, skill:"Editing — Commas", ex:"A comma separates the day from the year, and another follows the year."},
+ {q:"Which word completes the sentence? “The trophy had ___ shine in the sunlight.”", c:["it's","its","its'","it is"], a:1, skill:"Editing — Apostrophes", ex:"“Its” shows possession. “It's” means “it is.”"},
+ {q:"Which sentence has correct parallel structure?", c:["The job requires patience, creativity, and to work hard.","The job requires patience, creativity, and hard work.","The job requires being patient, creativity, and hard work.","The job requires patience, being creative, and to work hard."], a:1, skill:"Editing — Parallel Structure", ex:"Patience, creativity, hard work — all three are nouns in the same form."},
+ {q:"Which revision best combines these sentences? “The library was quiet. We finished our homework there.”", c:["The library was quiet, we finished our homework there.","Because the library was quiet, we finished our homework there.","The library was quiet we finished homework there.","Quiet library homework finished there we."], a:1, skill:"Editing — Combining Sentences", ex:"“Because…” shows why they could finish their homework there."},
+ {q:"Choose the correct sentence.", c:["The pack of wolves are approaching.","The pack of wolves is approaching.","The pack of wolves be approaching.","The pack of wolves were be approaching."], a:1, skill:"Editing — Subject–Verb Agreement", ex:"The subject is “pack” (singular), so the verb is “is.”"}
+];
+var EDIT6 = [
+ {q:"Which sentence is punctuated correctly?", c:["“Can we race again tomorrow”? Maria asked.","“Can we race again tomorrow?” Maria asked.","Maria asked, “Can we race again tomorrow”?","“Maria asked, Can we race again tomorrow?”"], a:1, skill:"Editing — Punctuation", ex:"The question mark goes inside the closing quotation mark because the quoted words are the question."},
+ {q:"Choose the correct pronoun: “Between you and ___, this is a secret.”", c:["I","me","myself","mine"], a:1, skill:"Editing — Pronouns", ex:"After the preposition “between,” the correct form is “me.”"},
+ {q:"Which sentence uses a semicolon correctly?", c:["The race was close; the crowd cheered.","The race; was close the crowd cheered.","The race was close; and the crowd cheered.","The race was; close, the crowd cheered."], a:0, skill:"Editing — Punctuation", ex:"A semicolon joins two complete sentences that are closely related."},
+ {q:"Which revision fixes the dangling modifier? “Walking to school, the rain soaked my shoes.”", c:["Walking to school, my shoes were soaked by the rain.","Walking to school, I got my shoes soaked by the rain.","The rain, walking to school, soaked my shoes.","My shoes, walking to school, were soaked."], a:1, skill:"Editing — Sentence Structure", ex:"“Walking to school” must describe the person — “I” — not the rain or the shoes."},
+ {q:"Which sentence is written correctly?", c:["The committee have reached their decision.","The committee has reached its decision.","The committee be reaching its decision.","The committee were be reaching a decision."], a:1, skill:"Editing — Subject–Verb Agreement", ex:"“Committee” acts as one group here, so it takes “has” and “its.”"},
+ {q:"Which transition best connects the ideas? “The experiment failed twice. ___, the team tried a third time.”", c:["For example","Nevertheless","As a result","In other words"], a:1, skill:"Editing — Transitions", ex:"“Nevertheless” shows contrast — they kept trying despite failing."},
+ {q:"Which sentence has correct parallel structure?", c:["He enjoys hiking, biking, and to swim.","He enjoys hiking, biking, and swimming.","He enjoys to hike, biking, and swimming.","He enjoys hike, bike, and swimming."], a:1, skill:"Editing — Parallel Structure", ex:"Hiking, biking, swimming — all three use the same -ing form."},
+ {q:"Choose the correct sentence.", c:["Each of the racers have a number.","Each of the racers has a number.","Each of the racers having a number.","Each of the racers be has a number."], a:1, skill:"Editing — Subject–Verb Agreement", ex:"“Each” is singular, so it takes “has.”"}
+];
+var EDIT7 = [
+ {q:"Which sentence is punctuated correctly?", c:["The results were clear: practice improves speed.","The results were: clear practice improves speed.","The results: were clear practice improves speed.","The results were clear practice: improves speed."], a:0, skill:"Editing — Punctuation", ex:"A colon after a complete sentence introduces the explanation that follows."},
+ {q:"Choose the correct sentence.", c:["The data shows a clear trend.","The data show a clear trend.","The data be showing a trend.","The data were be showing a trend."], a:1, skill:"Editing — Subject–Verb Agreement", ex:"In formal writing, “data” is plural, so the verb is “show.”"},
+ {q:"Which revision is most concise? “Due to the fact that it was raining, the match was postponed.”", c:["Because it was raining, the match was postponed.","Due to the fact of rain, the match was postponed.","The match, due to the fact that it was raining, was postponed.","It was raining due to the fact, so the match was postponed."], a:0, skill:"Editing — Clarity", ex:"“Because” says the same thing in one word instead of five."},
+ {q:"Which sentence uses commas correctly?", c:["The novel, which was published in 1960, remains popular.","The novel which was published in 1960, remains popular.","The novel, which was published in 1960 remains popular.","The novel which, was published in 1960, remains popular."], a:0, skill:"Editing — Commas", ex:"The nonessential clause “which was published in 1960” is set off by a pair of commas."},
+ {q:"Which word completes the sentence? “The principal, along with the teachers, ___ attending the assembly.”", c:["are","is","were be","be"], a:1, skill:"Editing — Subject–Verb Agreement", ex:"The subject is “principal” (singular); “along with the teachers” does not change it."},
+ {q:"Which revision best combines these sentences? “She studied all week. She still felt nervous.”", c:["She studied all week, she still felt nervous.","Although she studied all week, she still felt nervous.","She studied all week she still felt nervous.","Studying all week, nervous she still felt."], a:1, skill:"Editing — Combining Sentences", ex:"“Although” shows the contrast between studying and still feeling nervous."},
+ {q:"Which sentence is written correctly?", c:["Who's book is this on the desk?","Whose book is this on the desk?","Whos book is this on the desk?","Whose' book is this on the desk?"], a:1, skill:"Editing — Word Choice", ex:"“Whose” shows possession. “Who's” means “who is.”"},
+ {q:"Which sentence has correct parallel structure?", c:["The report was thorough, accurate, and written clearly.","The report was thorough, accurate, and clear.","The report was thorough, accuracy, and clear.","The report was thoroughly, accurate, and clear."], a:1, skill:"Editing — Parallel Structure", ex:"Thorough, accurate, clear — all three are adjectives in the same form."}
+];
+var EDIT8 = [
+ {q:"Which sentence is punctuated correctly?", c:["The committee reached a decision; however, two members dissented.","The committee reached a decision, however, two members dissented.","The committee reached a decision; however two members dissented.","The committee reached a decision however; two members dissented."], a:0, skill:"Editing — Punctuation", ex:"A semicolon precedes “however” and a comma follows it when it joins two independent clauses."},
+ {q:"Choose the correct sentence.", c:["The number of applicants have doubled.","The number of applicants has doubled.","The number of applicants be doubled.","The number of applicants were be doubled."], a:1, skill:"Editing — Subject–Verb Agreement", ex:"“The number” is singular, so the verb is “has.” (Compare: “A number of applicants have…”)"},
+ {q:"Which revision eliminates the passive voice? “The decision was made by the board after long debate.”", c:["The decision, after long debate, was made by the board.","After long debate, the board made the decision.","The decision was made after long debate by the board.","Long debate preceded the decision being made by the board."], a:1, skill:"Editing — Clarity", ex:"“The board made the decision” puts the actor first — active voice."},
+ {q:"Which sentence uses commas correctly?", c:["Students who cheat, will be penalized.","Students, who cheat will be penalized.","Students who cheat will be penalized.","Students who cheat will, be penalized."], a:2, skill:"Editing — Commas", ex:"“Who cheat” is essential information identifying which students, so no commas set it off."},
+ {q:"Which word completes the sentence? “Neither the coach nor the players ___ satisfied with the result.”", c:["was","were","be","is be"], a:1, skill:"Editing — Subject–Verb Agreement", ex:"With “neither…nor,” the verb agrees with the nearer subject, “players” — plural “were.”"},
+ {q:"Which revision is most concise? “In the event that the train is late, we will miss the connection.”", c:["If the train is late, we will miss the connection.","In the event of the train being late, we will miss the connection.","We will miss the connection in the event that the train is late.","The train being late in the event, we will miss the connection."], a:0, skill:"Editing — Clarity", ex:"“If” replaces the five-word phrase “in the event that” with no loss of meaning."},
+ {q:"Which sentence is written correctly?", c:["The affect of the new policy was immediate.","The effect of the new policy was immediate.","The effect of the new policy was immediatly.","The affect of the new policy was immediatly."], a:1, skill:"Editing — Word Choice", ex:"“Effect” is the noun meaning result; “affect” is usually the verb."},
+ {q:"Which sentence has correct parallel structure?", c:["She was praised for her honesty, diligence, and because she was punctual.","She was praised for her honesty, diligence, and punctuality.","She was praised for being honest, diligence, and punctual.","She was praised for honesty, for diligence, and punctual."], a:1, skill:"Editing — Parallel Structure", ex:"Honesty, diligence, punctuality — three nouns in parallel form."},
+ {q:"Which sentence is punctuated correctly?", c:["The museum's new exhibit—featuring photographs from 1940—opens Friday.","The museum's new exhibit featuring photographs from 1940—opens Friday.","The museum's new exhibit—featuring photographs from 1940 opens Friday.","The museums new exhibit—featuring photographs from 1940—opens Friday."], a:0, skill:"Editing — Punctuation", ex:"Paired dashes set off the interrupting phrase, and “museum's” shows possession."},
+ {q:"Choose the correct pronoun: “The award was given to Ana and ___.”", c:["I","me","myself","mine"], a:1, skill:"Editing — Pronouns", ex:"After the preposition “to,” the correct form is “me.”"},
+ {q:"Which revision fixes the misplaced modifier? “She served sandwiches to the guests on paper plates.”", c:["She served sandwiches on paper plates to the guests.","On paper plates, she served sandwiches to the guests.","She served to the guests sandwiches on paper plates.","Sandwiches were served by her to the guests on paper plates."], a:0, skill:"Editing — Sentence Structure", ex:"“On paper plates” should sit next to “sandwiches,” not “guests.”"},
+ {q:"Which transition best connects the ideas? “The proposal is expensive. ___, it would save money within five years.”", c:["For example","Nevertheless","Similarly","In other words"], a:1, skill:"Editing — Transitions", ex:"“Nevertheless” signals the contrast between the cost and the savings."},
+ {q:"Which sentence is written correctly?", c:["Between you and I, the plan needs work.","Between you and me, the plan needs work.","Between you and myself, the plan needs work.","Between yourself and I, the plan needs work."], a:1, skill:"Editing — Pronouns", ex:"After “between,” use the object form “me.”"},
+ {q:"Which sentence uses a colon correctly?", c:["She packed three things: a map, a compass, and a flashlight.","She packed: three things a map, a compass, and a flashlight.","She packed three things a map: a compass, and a flashlight.","She: packed three things, a map, a compass, and a flashlight."], a:0, skill:"Editing — Punctuation", ex:"A colon after a complete sentence introduces the list."},
+ {q:"Choose the correct sentence.", c:["The criteria for admission is strict.","The criteria for admission are strict.","The criteria for admission be strict.","The criteria for admission were be strict."], a:1, skill:"Editing — Subject–Verb Agreement", ex:"“Criteria” is plural (singular: criterion), so the verb is “are.”"},
+ {q:"Which revision is clearest? “The report that the committee that met on Tuesday wrote was long.”", c:["The report written by the committee that met on Tuesday was long.","The report that the committee wrote that met on Tuesday was long.","Long was the report that the committee that met on Tuesday wrote.","The committee that met on Tuesday, the report it wrote was long."], a:0, skill:"Editing — Clarity", ex:"“Written by the committee” untangles the stacked relative clauses."},
+ {q:"Which word completes the sentence? “The lawyer argued that her client was ___ of the charges.”", c:["innocent","inocent","innocense","innocently"], a:0, skill:"Editing — Spelling", ex:"“Innocent” is spelled with double n and ends in -ent."},
+ {q:"Which sentence is punctuated correctly?", c:["“The results,” she said, “speak for themselves.”","“The results” she said “speak for themselves.”","“The results,” she said “speak for themselves.”","“The results, she said, speak for themselves.”"], a:0, skill:"Editing — Punctuation", ex:"Each part of the interrupted quotation is enclosed in its own quotation marks with commas inside."}
+];
+
+/* ---------- Expanded pools: grade-scaled math templates ----------
+   Each template generates fresh numbers every run, so the math
+   pool per grade is effectively unlimited; templates unlock as
+   grade rises (grade 4 noticeably easier, grade 8 SHSAT-level). */
+function bpIntChoices(ans, spread){
+  var base = Math.max(2, Math.round(spread || 10));
+  var offs = shuffle([1,-1,2,-2,3,-3,5,-5,10,-10,base,-base,Math.round(base/2),-Math.round(base/2)]);
+  var set = [ans];
+  for(var i=0;i<offs.length && set.length<4;i++){
+    var v = ans + offs[i];
+    if(set.indexOf(v) === -1 && (ans < 0 || v >= 0)) set.push(v);
+  }
+  while(set.length < 4) set.push(ans + set.length*7 + 1);
+  return shuffle(set).map(function(v){ return String(v); });
+}
+function mq(q, ans, skill, ex, spread){
+  var cs = (Math.round(ans) === ans) ? bpIntChoices(ans, spread) : mkChoices(ans, spread || 4);
+  return normMath({q:q, c:cs, a:0, skill:skill, ex:ex, ansVal:ans});
+}
+function mqStr(q, choices, correct, skill, ex){
+  var cs = shuffle(choices.slice());
+  return {q:q, passage:null, c:cs, a:cs.indexOf(correct), skill:skill, ex:ex, hint:"Coach hint: " + ex};
+}
+function bpGcd(a,b){ while(b){ var t = a % b; a = b; b = t; } return a; }
+var BP_MATH_TEMPLATES = [
+ {min:4, make:function(g,d){ var s=g-3, a=ri(120,400)+s*ri(80,500), b=ri(70,600)+s*ri(0,300);
+   if(Math.random()<0.5) return mq("What is "+a+" + "+b+"?", a+b, "Math — Addition", "Add in columns from the right: "+a+" + "+b+" = "+(a+b)+".", 40);
+   if(b>a){ var t=a; a=b; b=t; }
+   return mq("What is "+a+" − "+b+"?", a-b, "Math — Subtraction", "Subtract in columns from the right: "+a+" − "+b+" = "+(a-b)+".", 40); }},
+ {min:4, make:function(g,d){ var s=g-3, a=ri(12,20+s*12), b=g<6?ri(3,9):ri(11,29);
+   return mq("What is "+a+" × "+b+"?", a*b, "Math — Multiplication", a+" × "+b+" = "+(a*b)+". Break it up: "+a+" × "+Math.floor(b/10)*10+" plus "+a+" × "+(b%10)+".", a*2); }},
+ {min:4, make:function(g,d){ var s=g-3, b=ri(3,12), ans=ri(11,25+s*18), a=b*ans;
+   return mq("What is "+a+" ÷ "+b+"?", ans, "Math — Division", b+" × "+ans+" = "+a+", so "+a+" ÷ "+b+" = "+ans+".", 12); }},
+ {min:4, make:function(g,d){ var s=g-3, den=pick([2,3,4,5,6,8,10]), unit=ri(3,10+s*4), num=ri(1,den-1), total=den*unit;
+   return mq("What is "+num+"/"+den+" of "+total+"?", num*unit, "Math — Fractions", "One "+den+"th of "+total+" is "+unit+", so "+num+"/"+den+" is "+num+" × "+unit+" = "+(num*unit)+".", 10); }},
+ {min:4, make:function(g,d){
+   if(g<5){ var den=pick([5,6,8,10,12]), a=ri(1,den-2), b=ri(1,den-a-1);
+     return mqStr("What is "+a+"/"+den+" + "+b+"/"+den+"?", [(a+b)+"/"+den,(a+b+1)+"/"+den,(a+b-1)+"/"+den,(a+b+2)+"/"+den], (a+b)+"/"+den, "Math — Fractions", "Same denominator: add the tops. "+a+" + "+b+" = "+(a+b)+", so the answer is "+(a+b)+"/"+den+"."); }
+   var d1=pick([2,3,4,6]), d2=pick([3,4,6,8,12]); if(d2===d1) d2=d1*2;
+   var lcm=d1*d2/bpGcd(d1,d2), a2=ri(1,d1-1), b2=ri(1,d2-1), num=a2*(lcm/d1)+b2*(lcm/d2);
+   return mqStr("What is "+a2+"/"+d1+" + "+b2+"/"+d2+"? (You may leave it unreduced.)",
+     [num+"/"+lcm,(num+1)+"/"+lcm,(num-1)+"/"+lcm,(a2+b2)+"/"+(d1+d2)], num+"/"+lcm, "Math — Fractions",
+     "Use denominator "+lcm+": "+a2+"/"+d1+" = "+(a2*(lcm/d1))+"/"+lcm+" and "+b2+"/"+d2+" = "+(b2*(lcm/d2))+"/"+lcm+". Add the tops: "+num+"/"+lcm+"."); }},
+ {min:4, make:function(g,d){ var s=g-3, a=ri(2,8+s*3), ac=pick([20,25,40,50,75]), b=ri(1,7+s*2), bc=pick([20,25,40,50,75]);
+   var ans=(a*100+ac+b*100+bc)/100;
+   return mq("A notebook costs $"+a+"."+ac+" and a pen costs $"+b+"."+bc+". What is the total cost in dollars?", ans, "Math — Decimals & Money", "Add the cents first ("+ac+" + "+bc+"), then the dollars: the total is $"+fmt(ans)+".", 2); }},
+ {min:4, make:function(g,d){ var pct=g<5?pick([10,25,50]):pick([10,15,20,25,30,40,45,50,60,75,80]), base=ri(2,20)*20;
+   return mq("What is "+pct+"% of "+base+"?", base*pct/100, "Math — Percents", pct+"% = "+(pct/100)+". "+(pct/100)+" × "+base+" = "+(base*pct/100)+".", 12); }},
+ {min:4, make:function(g,d){ var s=g-3, per=ri(3,12+s*5), hrs=ri(2,8);
+   if(Math.random()<0.5) return mq("A racer completes "+(per*hrs)+" laps in "+hrs+" equal sessions. How many laps per session?", per, "Math — Ratios & Rates", (per*hrs)+" ÷ "+hrs+" = "+per+" laps each session.", 6);
+   return mq("A pit crew changes "+per+" tires per hour. At this rate, how many tires in "+hrs+" hours?", per*hrs, "Math — Ratios & Rates", "Multiply the rate by the time: "+per+" × "+hrs+" = "+(per*hrs)+" tires.", 15); }},
+ {min:4, make:function(g,d){ var s=g-3, x=ri(6,18+s*10), a=ri(2,15);
+   if(Math.random()<0.5) return mq("Solve for x: x − "+a+" = "+(x-a), x, "Math — Algebra", "Add "+a+" to both sides: x = "+(x-a)+" + "+a+" = "+x+".", 6);
+   return mq("Solve for x: x + "+a+" = "+(x+a), x, "Math — Algebra", "Subtract "+a+" from both sides: x = "+(x+a)+" − "+a+" = "+x+".", 6); }},
+ {min:4, make:function(g,d){ var s=g-3, l=ri(4,12+s*4), w=ri(3,11+s*3);
+   if(Math.random()<0.5) return mq("A rectangular sign is "+l+" ft long and "+w+" ft wide. What is its perimeter in feet?", 2*(l+w), "Math — Geometry", "Perimeter = 2 × (length + width) = 2 × ("+l+" + "+w+") = "+(2*(l+w))+" ft.", 10);
+   return mq("What is the area of a rectangle that is "+l+" cm by "+w+" cm? (in square cm)", l*w, "Math — Geometry", "Area = length × width = "+l+" × "+w+" = "+(l*w)+" square cm.", 14); }},
+ {min:4, make:function(g,d){ var s=g-3, a=ri(2,5), pa=ri(6,10+s*4), k=ri(1,4), pk=ri(3,7+s*2);
+   return mq(a+" adult tickets cost $"+pa+" each and "+k+" kid tickets cost $"+pk+" each. What is the total cost in dollars?", a*pa+k*pk, "Math — Multi-Step Word Problem", "Adults: "+a+" × $"+pa+" = $"+(a*pa)+". Kids: "+k+" × $"+pk+" = $"+(k*pk)+". Total $"+(a*pa+k*pk)+".", 14); }},
+ {min:4, make:function(g,d){ var per=pick([4,5,6,8,10,12]), groups=ri(3,9), extra=ri(1,per-1), total=per*(groups-1)+extra;
+   return mq(total+" students are going on a trip. Each van holds "+per+" students. How many vans are needed?", groups, "Math — Division Word Problem", total+" ÷ "+per+" = "+(groups-1)+" full vans with "+extra+" students left over, so one more van is needed: "+groups+" vans.", 3); }},
+ {min:4, make:function(g,d){ var s=g-3, m=ri(20,50+s*12), d1=ri(2,15), d2=ri(2,15);
+   var nums=g>=7?[m-d1,m-d2,m,m+d2,m+d1]:[m-d1,m,m+d1];
+   return mq("What is the average (mean) of "+nums.join(", ")+"?", m, "Math — Data & Averages", "Add them up and divide by "+nums.length+": the values balance around "+m+", so the mean is "+m+".", 8); }},
+ {min:4, make:function(g,d){ var n=ri(120,980)*(g>=6?10:1), place=g>=6?100:10;
+   var ans=Math.round(n/place)*place;
+   return mq("Round "+n+" to the nearest "+(place===100?"hundred":"ten")+".", ans, "Math — Rounding", "Look at the digit after the "+(place===100?"hundreds":"tens")+" place: "+n+" rounds to "+ans+".", place); }},
+ {min:4, make:function(g,d){
+   var fracs=[[1,2],[2,3],[3,4],[5,8],[7,10],[2,5],[5,6],[3,8]];
+   var chosen=shuffle(fracs).slice(0,4);
+   var best=chosen.slice().sort(function(x,y){ return y[0]/y[1]-x[0]/x[1]; })[0];
+   var labels=chosen.map(function(f){ return f[0]+"/"+f[1]; });
+   return mqStr("Which fraction is the LARGEST?", labels, best[0]+"/"+best[1], "Math — Comparing Fractions",
+     "Compare each fraction to 1: "+best[0]+"/"+best[1]+" is closest to a whole, so it is the largest."); }},
+ {min:4, make:function(g,d){ var h=ri(1,10), mins=pick([15,20,30,40,45,50,75,90]);
+   var total=h*60+mins, eh=Math.floor(total/60)%12; if(eh===0) eh=12;
+   var em=total%60, correct=eh+":"+("0"+em).slice(-2);
+   var wrong=[eh+":"+("0"+((em+15)%60)).slice(-2), (eh%12+1)+":"+("0"+em).slice(-2), h+":"+("0"+em).slice(-2)];
+   if(wrong.indexOf(correct)!==-1) wrong[2]=(eh===1?12:eh-1)+":"+("0"+em).slice(-2);
+   return mqStr("A race starts at "+h+":00 and lasts "+mins+" minutes. What time does it end?",
+     [correct].concat(wrong), correct, "Math — Elapsed Time",
+     h+":00 plus "+mins+" minutes is "+correct+"."); }},
+ {min:4, make:function(g,d){ var f=pick([3,4,6,7,8,9,12]), mult=ri(3,9), n=f*mult;
+   var wrong=[]; [n+1,n-1,n+2,n+3,n-2].forEach(function(v){ if(v>1 && n%v!==0 && wrong.length<3) wrong.push(String(v)); });
+   return mqStr("Which number is a FACTOR of "+n+"?", [String(f)].concat(wrong), String(f), "Math — Factors & Multiples",
+     f+" × "+mult+" = "+n+", so "+f+" is a factor of "+n+"."); }},
+ {min:5, make:function(g,d){ var a=ri(15,80);
+   if(Math.random()<0.5) return mq("Two angles form a straight line. One measures "+a+"°. What is the other angle in degrees?", 180-a, "Math — Geometry", "Angles on a straight line add to 180°: 180 − "+a+" = "+(180-a)+"°.", 12);
+   return mq("Two angles form a right angle. One measures "+a+"°. What is the other angle in degrees?", 90-a, "Math — Geometry", "Angles in a right angle add to 90°: 90 − "+a+" = "+(90-a)+"°.", 12); }},
+ {min:5, make:function(g,d){ var a=ri(2,15), b=ri(2,9), c=ri(2,9);
+   if(Math.random()<0.5) return mq("What is "+a+" + "+b+" × "+c+"?", a+b*c, "Math — Order of Operations", "Multiply first: "+b+" × "+c+" = "+(b*c)+". Then add: "+a+" + "+(b*c)+" = "+(a+b*c)+".", 12);
+   return mq("What is ("+a+" + "+b+") × "+c+"?", (a+b)*c, "Math — Order of Operations", "Parentheses first: "+a+" + "+b+" = "+(a+b)+". Then multiply: "+(a+b)+" × "+c+" = "+((a+b)*c)+".", 14); }},
+ {min:5, make:function(g,d){ var a=ri(2,7), b=ri(2,9); if(b===a) b++; var k=ri(2,9);
+   return mq("The ratio of red to blue cars is "+a+" : "+b+". If there are "+(a*k)+" red cars, how many blue cars are there?", b*k, "Math — Ratios", "The red count was multiplied by "+k+" ("+a+" × "+k+" = "+(a*k)+"), so multiply blue by "+k+" too: "+b+" × "+k+" = "+(b*k)+".", 10); }},
+ {min:5, make:function(g,d){ var x=pick([6,8,9,10,12,15]), y=pick([8,9,12,15,18,20]); if(y===x) y+=4;
+   if(Math.random()<0.5){ var ans=bpGcd(x,y);
+     return mq("What is the greatest common factor (GCF) of "+x+" and "+y+"?", ans, "Math — Factors & Multiples", "The largest number dividing both "+x+" and "+y+" is "+ans+".", 4); }
+   var lcm=x*y/bpGcd(x,y);
+   return mq("What is the least common multiple (LCM) of "+x+" and "+y+"?", lcm, "Math — Factors & Multiples", "Multiples of "+x+" and "+y+" first meet at "+lcm+".", 12); }},
+ {min:5, make:function(g,d){ var base=ri(3,10)*2, h=ri(3,14);
+   return mq("A triangle has base "+base+" cm and height "+h+" cm. What is its area in square cm?", base*h/2, "Math — Geometry", "Area of a triangle = (base × height) ÷ 2 = ("+base+" × "+h+") ÷ 2 = "+(base*h/2)+" square cm.", 12); }},
+ {min:6, make:function(g,d){ var a=ri(-15,-3), b=ri(3,18);
+   if(Math.random()<0.5) return mq("What is "+a+" + "+b+"?", a+b, "Math — Integers", "Start at "+a+" on the number line and move "+b+" to the right: you land on "+(a+b)+".", 8);
+   return mq("What is "+b+" − "+(b-a)+"?" , a, "Math — Integers", b+" − "+(b-a)+" = "+a+". Subtracting a bigger number takes you below zero.", 8); }},
+ {min:6, make:function(g,d){ var x=ri(2,12), a=ri(2,9), b=ri(1,20);
+   return mq("Solve for x: "+a+"x + "+b+" = "+(a*x+b), x, "Math — Algebra", "Subtract "+b+": "+a+"x = "+(a*x)+". Divide by "+a+": x = "+x+".", 5); }},
+ {min:6, make:function(g,d){ var price=ri(2,12)*10, pct=pick([10,20,25,30,40,50]);
+   var ans=price-price*pct/100;
+   return mq("A jacket costs $"+price+" and is on sale for "+pct+"% off. What is the sale price in dollars?", ans, "Math — Percents", pct+"% of $"+price+" is $"+(price*pct/100)+". $"+price+" − $"+(price*pct/100)+" = $"+ans+".", 12); }},
+ {min:6, make:function(g,d){ var m=ri(20,70), nums=[m-ri(9,18),m-ri(2,7),m,m+ri(2,7),m+ri(9,18)];
+   return mq("What is the median of "+nums.join(", ")+"?", m, "Math — Data & Averages", "The numbers are already in order; the middle value is "+m+".", 8); }},
+ {min:6, make:function(g,d){ var pairs=[[2,5],[3,7],[2,7],[3,8],[4,9],[5,12],[3,10],[4,11]];
+   var pr=pick(pairs), r=pr[0], total=pr[1];
+   var choices=[r+"/"+total,(r+1)+"/"+total,r+"/"+(total+1),r+"/"+(total+2)];
+   return mqStr("A bag has "+r+" red marbles and "+(total-r)+" blue marbles. What is the probability of picking a red marble?",
+     choices, r+"/"+total, "Math — Probability", "There are "+r+" red marbles out of "+total+" total, so the probability is "+r+"/"+total+"."); }},
+ {min:6, make:function(g,d){
+   if(g>=7 && Math.random()<0.5){ var root=ri(6,15);
+     return mq("What is √"+(root*root)+" (the square root of "+(root*root)+")?", root, "Math — Exponents & Roots", root+" × "+root+" = "+(root*root)+", so √"+(root*root)+" = "+root+".", 5); }
+   var a=ri(4,9+g);
+   return mq("What is "+a+"² (that is, "+a+" × "+a+")?", a*a, "Math — Exponents & Roots", a+" × "+a+" = "+(a*a)+".", a); }},
+ {min:6, make:function(g,d){ var x=ri(2,6), a=ri(2,5), b=ri(1,9);
+   return mq("If x = "+x+", what is the value of "+a+"x² − "+b+"x?", a*x*x-b*x, "Math — Algebra", "Substitute x = "+x+": "+a+"("+x+")² − "+b+"("+x+") = "+(a*x*x)+" − "+(b*x)+" = "+(a*x*x-b*x)+".", 14); }},
+ {min:7, make:function(g,d){ var r=ri(2,12);
+   if(Math.random()<0.5){ var ans=Math.round(2*3.14*r*100)/100;
+     return mq("A circle has radius "+r+" cm. Using π ≈ 3.14, what is its circumference in cm?", ans, "Math — Geometry", "Circumference = 2πr ≈ 2 × 3.14 × "+r+" = "+fmt(ans)+" cm.", 6); }
+   var ans2=Math.round(3.14*r*r*100)/100;
+   return mq("A circle has radius "+r+" cm. Using π ≈ 3.14, what is its area in square cm?", ans2, "Math — Geometry", "Area = πr² ≈ 3.14 × "+r+"² = "+fmt(ans2)+" square cm.", 14); }},
+ {min:7, make:function(g,d){ var m=g>=8?pick([-3,-2,2,3,4]):pick([2,3,4]), x1=ri(0,4), y1=ri(0,8), dx=ri(1,4);
+   var x2=x1+dx, y2=y1+m*dx;
+   return mq("What is the slope of the line through ("+x1+", "+y1+") and ("+x2+", "+y2+")?", m, "Math — Algebra", "Slope = change in y ÷ change in x = ("+y2+" − "+y1+") ÷ ("+x2+" − "+x1+") = "+(m*dx)+" ÷ "+dx+" = "+m+".", 3); }},
+ {min:7, make:function(g,d){ var small=ri(3,9), k=ri(2,4), big=small*k, side=ri(4,12);
+   return mq("Two similar triangles have corresponding sides "+small+" cm and "+big+" cm. A side of the small triangle is "+side+" cm. How long is the corresponding side of the big triangle, in cm?", side*k, "Math — Geometry", "The scale factor is "+big+" ÷ "+small+" = "+k+", so the side scales to "+side+" × "+k+" = "+(side*k)+" cm.", 10); }},
+ {min:8, make:function(g,d){ var triples=[[3,4,5],[5,12,13],[6,8,10],[8,15,17],[9,12,15]];
+   var tr=pick(triples), k=ri(1,3), a=tr[0]*k, b=tr[1]*k, c=tr[2]*k;
+   if(Math.random()<0.5) return mq("A right triangle has legs "+a+" and "+b+". What is the length of the hypotenuse?", c, "Math — Geometry", "By the Pythagorean theorem: √("+a+"² + "+b+"²) = √"+(a*a+b*b)+" = "+c+".", 8);
+   return mq("A right triangle has hypotenuse "+c+" and one leg "+a+". What is the other leg?", b, "Math — Geometry", "By the Pythagorean theorem: √("+c+"² − "+a+"²) = √"+(c*c-a*a)+" = "+b+".", 8); }},
+ {min:8, make:function(g,d){ var y=ri(1,9), x=y+ri(1,9);
+   return mq("If x + y = "+(x+y)+" and x − y = "+(x-y)+", what is the value of x?", x, "Math — Algebra", "Add the equations: 2x = "+(2*x)+", so x = "+x+".", 5); }}
+];
+function gradeMathQuestion(grade, diff){
+  var g = Math.max(4, Math.min(8, grade || 6));
+  var pool = BP_MATH_TEMPLATES.filter(function(t){ return t.min <= g; });
+  var tpl = pick(pool);
+  /* Older grades / harder levels lean toward the advanced templates. */
+  var advanced = pool.filter(function(t){ return t.min >= 5; });
+  if(advanced.length && tpl.min <= 4 && ((g >= 7 && Math.random() < 0.55) || (diff >= 3 && Math.random() < 0.4))) tpl = pick(advanced);
+  return tpl.make(g, diff || 2);
+}
+function bpShuffleChoices(q){
+  var correct = q.c[q.a];
+  var cs = shuffle(q.c.slice());
+  var out = {}; Object.keys(q).forEach(function(k){ out[k] = q[k]; });
+  out.c = cs; out.a = cs.indexOf(correct);
+  return out;
+}
+function readingQuestionFor(grade){
+  var pool = grade <= 4 ? PASS4
+    : grade === 5 ? PASSAGES.concat(PASS5)
+    : grade === 6 ? PASSAGES.concat(PASS6)
+    : grade === 7 ? PASSAGES.concat(PASS7)
+    : PASS8;
+  var p = pick(pool); var item = pick(p.qs);
+  return bpShuffleChoices({q:item.q, passage:"📖 "+p.title+"\n\n"+p.text, c:item.c.slice(), a:item.a, skill:item.skill, ex:item.ex,
+    hint:"Coach hint: re-read the passage and hunt for the exact words that answer the question."});
+}
+function editingQuestionFor(grade){
+  var pool = grade <= 4 ? EDIT4
+    : grade === 5 ? EDITING.concat(EDIT5)
+    : grade === 6 ? EDITING.concat(EDIT6)
+    : grade === 7 ? EDITING.concat(EDIT7)
+    : EDIT8;
+  var item = pick(pool);
+  return bpShuffleChoices({q:item.q, passage:null, c:item.c.slice(), a:item.a, skill:item.skill, ex:item.ex,
+    hint:"Coach hint: read each choice out loud slowly — the correct one usually sounds clean and complete."});
+}
+/* ---------- Junior extra math templates (grades 1–3) ---------- */
+function jrStrQ(q, choices, correct, skill, ex, hint){
+  var cs = shuffle(choices.slice());
+  return jrQ(q, {c:cs, a:cs.indexOf(correct)}, skill, ex, hint);
+}
+function jrMathExtra(grade){
+  var t = ri(1,8), a, b, ans;
+  if(grade === 1){
+    switch(t){
+      case 1: ans = ri(3,15);
+        return jrQ("How many apples can you count?\n" + "🍎".repeat(ans), jrChoices(ans, 4), "Math — Counting",
+          "Point to each apple and count: there are " + ans + " apples.", "Touch each apple as you count out loud.");
+      case 2: a = ri(3,12); b = ri(1, 20-a); ans = a+b;
+        return jrQ("Lily has " + a + " stickers. She gets " + b + " more. How many stickers does she have now?", jrChoices(ans, 4), "Math — Adding to 20",
+          a + " + " + b + " = " + ans + " stickers.", "Start at " + a + " and count up " + b + " more.");
+      case 3: a = ri(7,20); b = ri(1, a-3); ans = a-b;
+        return jrQ("There are " + a + " ducks in a pond. " + b + " swim away. How many ducks are left?", jrChoices(ans, 4), "Math — Subtracting to 20",
+          a + " − " + b + " = " + ans + " ducks left.", "Count back from " + a + ", " + b + " steps.");
+      case 4: var total = pick([10,20]); a = ri(2, total-2); ans = total-a;
+        return jrQ("A box holds " + total + " crayons. There are " + a + " crayons in it. How many more crayons fit?", jrChoices(ans, 4), "Math — Number Bonds",
+          a + " needs " + ans + " more to make " + total + ".", "Count up from " + a + " to " + total + ".");
+      case 5: a = ri(6,29); do { b = ri(6,29); } while(b === a);
+        return jrQ("Which number is SMALLER: " + a + " or " + b + "?", jrChoices(Math.min(a,b), 6), "Math — Comparing Numbers",
+          Math.min(a,b) + " is smaller than " + Math.max(a,b) + ".", "The smaller number comes first when you count.");
+      case 6: return jrStrQ("What comes next in the pattern? 🔴 🔵 🔴 🔵 🔴 ___",
+          ["🔵","🔴","🟢","🟡"], "🔵", "Math — Patterns",
+          "The pattern repeats red, blue, red, blue — so blue comes next.", "Say the pattern out loud: red, blue, red, blue…");
+      case 7: return jrStrQ("Animals in line: 🐶 🐱 🐰 🦊. Which animal is SECOND in line?",
+          ["🐱 Cat","🐶 Dog","🐰 Rabbit","🦊 Fox"], "🐱 Cat", "Math — Ordinal Numbers",
+          "First is the dog, second is the cat.", "Count from the front: first, second…");
+      default: return bpShuffleChoices(jrBank(jrPick(JR_SHAPES.concat(JR_SHAPES2))));
+    }
+  }
+  if(grade === 2){
+    switch(t){
+      case 1: a = ri(1,12);
+        return jrStrQ("It is quarter past " + a + ". What time is it?",
+          [a+":15", a+":30", a+":45", (a===12?1:a+1)+":15"], a+":15", "Math — Telling Time",
+          "Quarter past means 15 minutes after the hour: " + a + ":15.", "A quarter of an hour is 15 minutes.");
+      case 2: a = ri(1,3); b = ri(0,3); ans = a*25 + b*10;
+        return jrQ("You have " + a + (a===1?" quarter":" quarters") + " and " + b + (b===1?" dime":" dimes") + ". How many cents do you have?", jrChoices(ans, 10), "Math — Money",
+          "A quarter is 25¢ and a dime is 10¢: " + a + "×25 + " + b + "×10 = " + ans + "¢.", "Count the quarters by 25s first.");
+      case 3: a = ri(11,99);
+        return jrStrQ("Is " + a + " an EVEN or ODD number?",
+          ["Even","Odd","Both","Neither"], (a%2===0?"Even":"Odd"), "Math — Even & Odd",
+          a + " is " + (a%2===0?"even — it can be split into two equal groups.":"odd — one is always left over when you pair it up."),
+          "Look at the last digit: 0, 2, 4, 6, 8 are even.");
+      case 4: a = ri(1,9); b = ri(0,9); var c2 = (b + ri(1,9)) % 10; ans = a*100+b*10+c2;
+        return jrStrQ("What number is " + (a*100) + " + " + (b*10) + " + " + c2 + "?",
+          [String(ans), String(ans+10), String(ans-10), String(a*100+c2*10+b)], String(ans), "Math — Place Value",
+          (a*100) + " + " + (b*10) + " + " + c2 + " = " + ans + ".", "Hundreds, then tens, then ones.");
+      case 5: a = ri(5,30); b = ri(5,30); var c3 = ri(5,30); ans = a+b+c3;
+        return jrQ("What is " + a + " + " + b + " + " + c3 + "?", jrChoices(ans, 10), "Math — Adding to 100",
+          "Add two at a time: " + a + " + " + b + " = " + (a+b) + ", then + " + c3 + " = " + ans + ".", "Add the first two numbers, then add the third.");
+      case 6: ans = ri(15,60); a = ri(10, ans-5); b = ans-a;
+        return jrQ(a + " + ___ = " + ans + ". What number is missing?", jrChoices(b, 8), "Math — Missing Numbers",
+          a + " + " + b + " = " + ans + ", so the missing number is " + b + ".", "Count up from " + a + " to " + ans + ".");
+      case 7: a = ri(2,5); b = ri(2,6); ans = a*b;
+        return jrQ("There are " + a + " rows of " + b + " chairs. How many chairs are there in all?", jrChoices(ans, 6), "Math — Arrays",
+          a + " rows of " + b + " is " + a + " × " + b + " = " + ans + " chairs.", "Skip-count by " + b + ", " + a + " times.");
+      default: a = ri(120,980); do { b = ri(120,980); } while(b === a);
+        return jrQ("Which number is BIGGER: " + a + " or " + b + "?", jrChoices(Math.max(a,b), 60), "Math — Comparing Numbers",
+          Math.max(a,b) + " is bigger than " + Math.min(a,b) + ". Compare the hundreds first.", "Compare hundreds, then tens, then ones.");
+    }
+  }
+  switch(t){
+    case 1: a = ri(3,9); b = ri(4,12); ans = a*b;
+      return jrQ("There are " + a + " packs of " + b + " pencils. How many pencils in all?", jrChoices(ans, 10), "Math — Multiplication Word Problem",
+        a + " × " + b + " = " + ans + " pencils.", "Equal packs mean multiply.");
+    case 2: b = ri(3,9); ans = ri(4,12); a = b*ans;
+      return jrQ(a + " stickers are shared equally among " + b + " friends. How many stickers does each friend get?", jrChoices(ans, 5), "Math — Division Word Problem",
+        a + " ÷ " + b + " = " + ans + " stickers each.", "Ask: " + b + " times what equals " + a + "?");
+    case 3: var den = pick([2,3,4,6]); var unit = ri(2,9); a = den*unit; ans = unit;
+      return jrQ("What is 1/" + den + " of " + a + "?", jrChoices(ans, 5), "Math — Fractions",
+        "Split " + a + " into " + den + " equal groups: each group is " + ans + ".", "Share " + a + " into " + den + " equal piles.");
+    case 4: var pairs = [[1,2,3,6],[1,3,2,6],[2,4,1,2],[3,6,1,2],[1,4,2,8],[2,3,4,6]];
+      var pr = pick(pairs);
+      return jrStrQ("Which fraction is EQUAL to " + pr[0] + "/" + pr[1] + "?",
+        [pr[2]+"/"+pr[3], (pr[2]+1)+"/"+pr[3], pr[2]+"/"+(pr[3]+1), (pr[0]+1)+"/"+pr[1]], pr[2]+"/"+pr[3], "Math — Fractions",
+        pr[0] + "/" + pr[1] + " and " + pr[2] + "/" + pr[3] + " cover the same amount — they are equivalent fractions.",
+        "Picture both fractions on the same pizza. Which covers the same amount?");
+    case 5: a = ri(120,980); ans = Math.round(a/10)*10;
+      return jrQ("Round " + a + " to the nearest ten.", jrChoices(ans, 20), "Math — Rounding",
+        a + " is closest to " + ans + " on the number line.", "Look at the ones digit: 5 or more rounds up.");
+    case 6: a = ri(1,8); b = ri(1,3); ans = a+b;
+      return jrStrQ("A movie starts at " + a + ":00 and lasts " + b + (b===1?" hour":" hours") + ". What time does it end?",
+        [ans+":00", (ans+1)+":00", (ans-1)+":00", ans+":30"], ans+":00", "Math — Elapsed Time",
+        a + ":00 plus " + b + (b===1?" hour":" hours") + " is " + ans + ":00.", "Count forward on the clock, one hour at a time.");
+    case 7: a = ri(4,12); b = ri(3,10);
+      if(Math.random() < 0.5){ ans = a*b;
+        return jrQ("A rug is " + a + " m long and " + b + " m wide. What is its area in square meters?", jrChoices(ans, 10), "Math — Area",
+          "Area = length × width = " + a + " × " + b + " = " + ans + " square meters.", "Multiply the two side lengths.");
+      }
+      ans = 2*(a+b);
+      return jrQ("A fence goes around a garden " + a + " m long and " + b + " m wide. How long is the fence in meters?", jrChoices(ans, 8), "Math — Perimeter",
+        "Add all four sides: " + a + " + " + b + " + " + a + " + " + b + " = " + ans + " m.", "Perimeter is a walk around the edge.");
+    default: a = ri(1,9); ans = a*1000;
+      var rest = (a===2||a===3||a===4) ? 567 : 234;
+      return jrQ("In the number " + (a*1000 + rest) + ", what is the value of the digit " + a + "?", jrChoices(ans, 1000), "Math — Place Value",
+        "The " + a + " is in the thousands place, so it is worth " + ans + ".", "The thousands place is the fourth digit from the right.");
+  }
+}
 
 function jrMath1(){
   var t = ri(1,7), a, b, ans, ch;
@@ -2058,37 +2735,70 @@ function jrMath3(){
         "Add the hundreds, then the tens, then the ones: " + a + " + " + b + " = " + ans + ".", "Work column by column from the right: ones, tens, hundreds.");
   }
 }
-function jrReading(grade){
+function jrReading(grade, legacy){
   if(grade === 1){
-    if(Math.random() < 0.45) return jrBank(jrPick(JR_PHONICS));
-    var p1 = jrPick(JR_PASS1); var q1 = jrPick(p1.qs);
-    return jrBank(q1, "📖 " + p1.title + "\n\n" + p1.text);
+    if(Math.random() < 0.45){ var ph = jrBank(jrPick(legacy ? JR_PHONICS : JR_PHONICS.concat(JR_PHONICS2))); return legacy ? ph : bpShuffleChoices(ph); }
+    var p1 = jrPick(legacy ? JR_PASS1 : JR_PASS1.concat(JR_PASS1B)); var q1 = jrPick(p1.qs);
+    var rq1 = jrBank(q1, "📖 " + p1.title + "\n\n" + p1.text); return legacy ? rq1 : bpShuffleChoices(rq1);
   }
-  var p = jrPick(grade === 2 ? JR_PASS2 : JR_PASS3);
+  var pool = grade === 2 ? (legacy ? JR_PASS2 : JR_PASS2.concat(JR_PASS2B))
+                         : (legacy ? JR_PASS3 : JR_PASS3.concat(JR_PASS3B));
+  var p = jrPick(pool);
   var q = jrPick(p.qs);
-  return jrBank(q, "📖 " + p.title + "\n\n" + p.text);
+  var rq = jrBank(q, "📖 " + p.title + "\n\n" + p.text); return legacy ? rq : bpShuffleChoices(rq);
 }
-function jrEditing(grade){
-  if(grade === 1) return jrBank(jrPick(JR_PHONICS));
-  return jrBank(jrPick(grade === 2 ? JR_EDIT2 : JR_EDIT3));
+function jrEditing(grade, legacy){
+  if(grade === 1){ var ph2 = jrBank(jrPick(legacy ? JR_PHONICS : JR_PHONICS.concat(JR_PHONICS2))); return legacy ? ph2 : bpShuffleChoices(ph2); }
+  var pool = grade === 2 ? (legacy ? JR_EDIT2 : JR_EDIT2.concat(JR_EDIT2B))
+                         : (legacy ? JR_EDIT3 : JR_EDIT3.concat(JR_EDIT3B));
+  var eq = jrBank(jrPick(pool)); return legacy ? eq : bpShuffleChoices(eq);
 }
-function jrQuestion(grade, kind){
-  if(kind === "math") return grade === 1 ? jrMath1() : grade === 2 ? jrMath2() : jrMath3();
-  if(kind === "reading") return jrReading(grade);
-  if(kind === "editing") return jrEditing(grade);
+function jrQuestion(grade, kind, legacy){
+  if(kind === "math"){
+    if(!legacy && Math.random() < 0.45) return jrMathExtra(grade);
+    return grade === 1 ? jrMath1() : grade === 2 ? jrMath2() : jrMath3();
+  }
+  if(kind === "reading") return jrReading(grade, legacy);
+  if(kind === "editing") return jrEditing(grade, legacy);
   return grade === 1 ? jrMath1() : grade === 2 ? jrMath2() : jrMath3();
 }
 
-function buildSet(type, diff, count, pace, prof){
+function buildSet(type, diff, count, pace, prof, legacy){
   var set = [];
   var jr = isJunior(prof);
-  for(var i=0;i<count;i++){
-    var kind = type;
-    if(type === "mixed" || type === "boss") kind = pick(["math","math","reading","editing"]);
-    if(jr) set.push(jrQuestion(prof.grade, kind));
-    else if(kind === "math") set.push(normMath(mathQuestion(diff)));
-    else if(kind === "reading") set.push(readingQuestion());
-    else set.push(editingQuestion());
+  if(legacy){
+    /* Pre-expansion algorithm, kept byte-for-byte so online races
+       created with a bp1 question-set id rebuild the identical set
+       from their seed on every device. */
+    for(var i=0;i<count;i++){
+      var lkind = type;
+      if(type === "mixed" || type === "boss") lkind = pick(["math","math","reading","editing"]);
+      if(jr) set.push(jrQuestion(prof.grade, lkind, true));
+      else if(lkind === "math") set.push(normMath(mathQuestion(diff)));
+      else if(lkind === "reading") set.push(readingQuestion());
+      else set.push(editingQuestion());
+    }
+  } else {
+    /* Pool-and-draw: every level draws randomly from its grade's
+       deep pool (15-20+ questions per type), never repeating a
+       question within one run, so replays feel fresh. Mixed/boss
+       sets run roughly Math 50% / Reading 30% / Editing 20%. */
+    var seen = {}, attempts = 0;
+    while(set.length < count && attempts < count * 40){
+      attempts++;
+      var kind = type;
+      if(type === "mixed" || type === "boss")
+        kind = pick(["math","math","math","math","math","reading","reading","reading","editing","editing"]);
+      var q;
+      if(jr) q = jrQuestion(prof.grade, kind, false);
+      else if(kind === "math") q = gradeMathQuestion(prof.grade, diff);
+      else if(kind === "reading") q = readingQuestionFor(prof.grade);
+      else q = editingQuestionFor(prof.grade);
+      var key = (q.passage || "") + "|" + q.q + "|" + q.c.slice().sort().join("|");
+      if(seen[key]) continue;
+      seen[key] = true;
+      set.push(q);
+    }
   }
   if(pace === "support"){
     set.forEach(function(q){ q.showHint = true; });
@@ -2224,6 +2934,7 @@ function finishQuiz(){
         p.done[li] = true;
       }
       tunePace(p, pct);
+      syncGradeProgress(session.user);
     }
     if(quiz.mode === "placement"){
       msg($("app-msg"), "");
@@ -2249,18 +2960,38 @@ function finishQuiz(){
     : quiz.mode === "revenge" ? "🥊 Rematch complete!"
     : quiz.mode === "practice" ? "🛠️ Practice done!"
     : "Level complete!";
-  $("qcard").innerHTML =
-    '<div class="center">' +
-    '<div class="result-big">'+(stars===3?"⭐⭐⭐":stars===2?"⭐⭐":stars===1?"⭐":"🏁")+'</div>' +
-    '<h2 style="font-size:30px;margin:4px 0">'+title+'</h2>' +
-    '<p style="font-size:19px;font-weight:600">You got <b>'+correct+' / '+total+'</b> right.</p>' +
-    (leveledMsg ? '<p style="font-size:17px;font-weight:600">'+leveledMsg+'</p>' : '') +
-    '<p style="font-size:17px">Rewards: <b>+'+xpGain+' XP</b> · <b>+'+coinGain+' 🪙</b></p>' +
-    (quiz.missedThis.length ? '<p class="mut" style="font-weight:600">'+quiz.missedThis.length+' question(s) went to your Revenge Rematch list — beat them later for bonus pride.</p>' : '<p style="font-weight:700;color:var(--green)">Perfect defense — nothing added to your Rematch list!</p>') +
-    '<div class="rowflex" style="justify-content:center;margin-top:14px">' +
-    '<button class="btn" id="q-done-btn">Back to track map 🗺️</button>' +
-    (quiz.mode === "level" || quiz.mode === "boss" ? '<button class="btn ghost" id="q-retry-btn">Race it again</button>' : '') +
-    '</div></div>';
+  var finishedGrade = (quiz.mode === "level" || quiz.mode === "boss") && stars > 0 &&
+    session.user && bpValidGrade(session.user.grade) && isGradeFinished(session.user, session.user.grade);
+  var curGrade = session.user ? bpValidGrade(session.user.grade) : 0;
+  if(finishedGrade){
+    $("qcard").innerHTML =
+      '<div class="center">' +
+      '<div class="win-big">🏆</div>' +
+      '<h2 style="font-size:32px;margin:4px 0">You finished Grade '+curGrade+'!</h2>' +
+      '<p style="font-size:19px;font-weight:600">Every level complete — and you got <b>'+correct+' / '+total+'</b> right in the final race.</p>' +
+      '<p style="font-size:17px">Rewards: <b>+'+xpGain+' XP</b> · <b>+'+coinGain+' 🪙</b></p>' +
+      '<div class="rowflex" style="justify-content:center;margin-top:14px">' +
+      (curGrade < 8 ? '<button class="btn" id="q-next-grade-btn" style="padding:14px 22px;font-size:18px">Try Grade '+(curGrade+1)+' 🏎️</button>' : '') +
+      '<button class="btn ghost" id="q-done-btn" style="padding:14px 22px;font-size:18px">Stay and practice</button>' +
+      '</div>' +
+      '<p style="font-weight:700;margin:18px 0 0">Or pick any grade:</p>' +
+      '<div class="celebration" style="border:none;box-shadow:none;padding:8px 0 0;margin-top:0">' + gradePillsHTML(curGrade) + '</div>' +
+      '</div>';
+  } else {
+    $("qcard").innerHTML =
+      '<div class="center">' +
+      '<div class="result-big">'+(stars===3?"⭐⭐⭐":stars===2?"⭐⭐":stars===1?"⭐":"🏁")+'</div>' +
+      '<h2 style="font-size:30px;margin:4px 0">'+title+'</h2>' +
+      '<p style="font-size:19px;font-weight:600">You got <b>'+correct+' / '+total+'</b> right.</p>' +
+      (leveledMsg ? '<p style="font-size:17px;font-weight:600">'+leveledMsg+'</p>' : '') +
+      '<p style="font-size:17px">Rewards: <b>+'+xpGain+' XP</b> · <b>+'+coinGain+' 🪙</b></p>' +
+      (quiz.missedThis.length ? '<p class="mut" style="font-weight:600">'+quiz.missedThis.length+' question(s) went to your Revenge Rematch list — beat them later for bonus pride.</p>' : '<p style="font-weight:700;color:var(--green)">Perfect defense — nothing added to your Rematch list!</p>') +
+      '<div class="rowflex" style="justify-content:center;margin-top:14px">' +
+      '<button class="btn" id="q-done-btn">Back to track map 🗺️</button>' +
+      (quiz.mode === "level" || quiz.mode === "boss" ? '<button class="btn ghost" id="q-retry-btn">Race it again</button>' : '') +
+      (quiz.mode === "level" || quiz.mode === "boss" ? '<button class="btn ghost" id="q-grade-btn">🎓 Try another grade</button>' : '') +
+      '</div></div>';
+  }
   if(stars > 0){
     /* A perfect run gets the biggest celebration of all. */
     if(correct === total && total > 0) sfxCelebrate(2);
@@ -2268,9 +2999,22 @@ function finishQuiz(){
     sfxReward();
   } else { sfxWrong(); }
   var mode = quiz.mode, li2 = quiz.levelIdx;
-  $("q-done-btn").addEventListener("click", function(){ showView("map"); renderAll(); window.scrollTo(0,0); });
+  $("q-done-btn").addEventListener("click", function(){
+    if(finishedGrade) bpCelebDismissedGrade = curGrade;
+    showView("map"); renderAll(); window.scrollTo(0,0);
+  });
   var rb = $("q-retry-btn");
   if(rb) rb.addEventListener("click", function(){ startLevel(li2); });
+  var gb = $("q-grade-btn");
+  if(gb) gb.addEventListener("click", function(){
+    bpGradePickerOpen = true;
+    showView("map"); renderAll();
+    var bar = $("grade-bar");
+    if(bar && bar.scrollIntoView) bar.scrollIntoView({behavior:"smooth", block:"center"});
+  });
+  var ngb = $("q-next-grade-btn");
+  if(ngb) ngb.addEventListener("click", function(){ switchGrade(curGrade + 1); });
+  if(finishedGrade) bindGradePills($("qcard"));
 }
 function tunePace(p, pct){
   if(pct >= 0.9 && p.pace === "steady") p.pace = "turbo";
@@ -2309,6 +3053,8 @@ function renderStats(){
   $("st-coins").textContent = p.coins;
   $("st-streak").textContent = p.streak;
   $("st-driver").innerHTML = '<span style="display:inline-block;width:58px;vertical-align:-6px;margin-right:2px">'+carSVG(session.user.avatarCar)+'</span>' + esc(session.user.name);
+  var og = $("online-my-grade");
+  if(og && bpValidGrade(session.user.grade)) og.textContent = "Grade " + session.user.grade;
   var w = worldOf(session.user);
   $("world-title").textContent = w.title;
   $("world-sub").textContent = w.sub;
@@ -2328,8 +3074,99 @@ function unlocked(i){
   if(i === 0) return true;
   return !!p.done[i-1];
 }
+/* ---------- Grade switcher (Track Map) ----------
+   One tap on the chip opens big grade pills 1-8; one tap on a
+   grade switches immediately — no password, no confirmation.
+   Progress is kept separately per grade (see gradeProgress), and
+   the selected grade saves to the profile + cloud grade field. */
+var bpGradePickerOpen = false;
+var bpCelebDismissedGrade = 0;
+function gradePillsHTML(current){
+  var html = '<div class="gpills" role="group" aria-label="Pick a grade">';
+  for(var g=1; g<=8; g++){
+    var done = session.user ? gradeDoneCount(session.user, g) : 0;
+    var total = gradeTrackLength(g);
+    html += '<button type="button" class="gpill'+(g===current?' sel':'')+'" data-pick-grade="'+g+'" aria-pressed="'+(g===current)+'">' +
+      g + '<small>'+(g<=3?'Junior':'Stuy')+' · '+done+'/'+total+'</small></button>';
+  }
+  return html + '</div>';
+}
+function bindGradePills(root){
+  Array.prototype.forEach.call(root.querySelectorAll("[data-pick-grade]"), function(b){
+    b.addEventListener("click", function(){ switchGrade(parseInt(b.getAttribute("data-pick-grade"),10)); });
+  });
+}
+function renderGradeSwitcher(){
+  var bar = $("grade-bar"); if(!bar) return;
+  var u = session.user;
+  if(!u || u.name === "Grown-up guest" || !bpValidGrade(u.grade)){ bar.classList.add("hidden"); bar.innerHTML = ""; return; }
+  bar.classList.remove("hidden");
+  ensureGradeProgress(u);
+  var g = bpValidGrade(u.grade);
+  bar.innerHTML =
+    '<button type="button" class="grade-chip-btn" id="grade-chip" aria-expanded="'+bpGradePickerOpen+'">🎓 Grade '+g+' '+(bpGradePickerOpen?'▴':'▾')+'</button>' +
+    '<span class="grade-hint">Tap to try another grade\'s questions — your progress in every grade is saved.</span>' +
+    (bpGradePickerOpen
+      ? '<div class="grade-picker"><p>🏎️ Pick a grade and race its questions:</p>' + gradePillsHTML(g) + '</div>'
+      : '');
+  $("grade-chip").addEventListener("click", function(){
+    bpGradePickerOpen = !bpGradePickerOpen;
+    renderGradeSwitcher();
+  });
+  bindGradePills(bar);
+}
+function renderGradeCelebration(){
+  var box = $("grade-celebration"); if(!box) return;
+  var u = session.user;
+  if(!u || u.name === "Grown-up guest" || !bpValidGrade(u.grade)){ box.innerHTML = ""; return; }
+  var g = bpValidGrade(u.grade);
+  if(!isGradeFinished(u, g) || bpCelebDismissedGrade === g){ box.innerHTML = ""; return; }
+  box.innerHTML =
+    '<div class="celebration">' +
+    '<div class="win-big">🏆</div>' +
+    '<h3>You finished Grade '+g+'!</h3>' +
+    '<p style="font-weight:600;margin:4px 0">Every level complete — amazing racing! Want to try the next grade\'s questions?</p>' +
+    '<div class="rowflex" style="justify-content:center;margin-top:12px">' +
+    (g < 8 ? '<button type="button" class="btn" id="celeb-next" style="padding:14px 22px;font-size:18px">Try Grade '+(g+1)+' 🏎️</button>' : '') +
+    '<button type="button" class="btn ghost" id="celeb-stay" style="padding:14px 22px;font-size:18px">Stay and practice</button>' +
+    '</div>' +
+    '<p style="font-weight:700;margin:16px 0 0">Or pick any grade:</p>' +
+    gradePillsHTML(g) +
+    '</div>';
+  var nb = $("celeb-next");
+  if(nb) nb.addEventListener("click", function(){ switchGrade(g+1); });
+  $("celeb-stay").addEventListener("click", function(){
+    bpCelebDismissedGrade = g;
+    renderGradeCelebration();
+  });
+  bindGradePills(box);
+}
+function switchGrade(g){
+  var u = session.user;
+  if(!u || u.name === "Grown-up guest") return;
+  g = bpValidGrade(g); if(!g) return;
+  ensureGradeProgress(u);
+  var from = bpValidGrade(u.grade);
+  syncGradeProgress(u);
+  bpGradePickerOpen = false;
+  if(g === from){ renderGradeSwitcher(); return; }
+  u.grade = g;
+  var entry = u.prog.gradeProgress[String(g)] || {done:{}, stars:{}};
+  u.prog.gradeProgress[String(g)] = entry;
+  u.prog.done = bpCloneJSON(entry.done || {});
+  u.prog.stars = bpCloneJSON(entry.stars || {});
+  if(bpCelebDismissedGrade === g) bpCelebDismissedGrade = 0;
+  saveNote();
+  if(cloudEnabled()) cloudSaveProfile(u);
+  showView("map");
+  renderAll();
+  msg($("app-msg"), "🎓 You're now playing <b>Grade "+g+"</b> questions! Your Grade "+from+" progress is saved — switch back anytime.", true);
+  window.scrollTo(0,0);
+}
 function renderMap(){
   var p = P(); if(!p) return;
+  renderGradeSwitcher();
+  renderGradeCelebration();
   var track = trackOf(session.user);
   var jr = isJunior(session.user);
   var doneCount = Object.keys(p.done).length;
@@ -2611,11 +3448,21 @@ function renderGrownups(){
     var trackLabel = isJunior(pr)
       ? "Junior Track — Grade " + pr.grade + " foundations (feeds the Stuy track later)"
       : "Stuy Track — Grade " + pr.grade;
+    var gradeLines = "";
+    if(g.gradeProgress){
+      var played = Object.keys(g.gradeProgress).map(function(k){ return parseInt(k,10); })
+        .filter(function(gr){ return bpValidGrade(gr) && gradeDoneCount(pr, gr) > 0; })
+        .sort(function(a,b){ return a-b; });
+      if(played.length > 1 || (played.length === 1 && played[0] !== pr.grade)){
+        gradeLines = '<p style="font-weight:600;margin:2px 0">Grades played: ' +
+          played.map(function(gr){ return 'Grade '+gr+': <b>'+gradeDoneCount(pr, gr)+'/'+gradeTrackLength(gr)+'</b>'; }).join(' · ') + '</p>';
+      }
+    }
     html += '<div class="card" style="padding:16px;box-shadow:none">' +
       '<h3 style="margin:0">'+THEMES[pr.theme].icon+' '+esc(pr.name)+' <span class="mut" style="font-size:15px">'+(pr.age ? '· age '+pr.age+' ' : '')+'· grade '+pr.grade+'</span></h3>' +
       '<p style="font-weight:600;margin:8px 0 2px">Levels done: <b>'+Object.keys(g.done).length+' / '+trackOf(pr).length+'</b> · XP: <b>'+g.xp+'</b> · Coins: <b>'+(g.coins||0)+' 🪙</b> · 🔥 Streak: <b>'+(g.streak||0)+'</b> · Best Lap Sprint: <b>'+g.sprintBest+'</b></p>' +
       '<p style="font-weight:600;margin:2px 0">Last active: <b>'+(cloudRow && cloudRow.lastActive ? esc(String(cloudRow.lastActive)) : (g.lastPlayed ? esc(String(g.lastPlayed)) : "—"))+'</b>'+(cloudRow ? ' · <span class="chip">☁️ Cloud</span>' : ' · <span class="chip">💾 This device</span>')+'</p>' +
-      '<p style="font-weight:600;margin:2px 0">Track: <b>'+trackLabel+'</b></p>' +
+      '<p style="font-weight:600;margin:2px 0">Track: <b>'+trackLabel+'</b></p>' + gradeLines +
       '<p style="font-weight:600;margin:2px 0">Pace (grown-ups only): <b>'+paceLabel+'</b></p>' +
       (skills.length ? skills.map(function(s){
           var v = g.skills[s]; var pct = Math.round(v.right/v.total*100);
@@ -2683,6 +3530,7 @@ function bindAuntResets(roster){
   });
 }
 function renderAll(){
+  if(session.user) ensureGradeProgress(session.user);
   renderStats(); renderMap(); renderQuests(); renderShop(); renderRanks(); renderGrownups();
   if(typeof renderGarageEmail === "function") renderGarageEmail();
 }
@@ -2732,7 +3580,7 @@ function sprintFbHide(){
 function sprintQuestion(){
   var u = session.user;
   if(isJunior(u)) return jrQuestion(u.grade, "math");
-  return normMath(mathQuestion(levelDiff(5, P())));
+  return gradeMathQuestion(u.grade, levelDiff(5, P()));
 }
 function startSprint(){
   var p = P(); if(!p) return;
@@ -2839,6 +3687,7 @@ function renderTiles(){
   });
 }
 function enterApp(pr){
+  ensureGradeProgress(pr);
   session.user = pr;
   /* Stay signed in on this device until an explicit Log Out. */
   if(pr.name !== "Grown-up guest") bpSetSession(pr.name);
@@ -3864,16 +4713,17 @@ function bpSeededFn(seed){
     return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
   };
 }
-function bpSetIdFor(grade, count){ return "bp1-g" + grade + "-mixed-" + count; }
+function bpSetIdFor(grade, count){ return "bp2-g" + grade + "-mixed-" + count; }
 function bpParseSetId(id){
-  var m = /^bp1-g(\d+)-mixed-(\d+)$/.exec(String(id || ""));
-  return m ? {grade:parseInt(m[1],10), count:parseInt(m[2],10)} : {grade:6, count:14};
+  var m = /^bp(\d+)-g(\d+)-mixed-(\d+)$/.exec(String(id || ""));
+  return m ? {version:parseInt(m[1],10), grade:parseInt(m[2],10), count:parseInt(m[3],10)}
+           : {version:2, grade:6, count:14};
 }
 function buildSeededSet(questionSetId, seed){
   var spec = bpParseSetId(questionSetId);
   var orig = Math.random;
   Math.random = bpSeededFn(seed);
-  try{ return buildSet("mixed", 2, spec.count, "steady", {grade:spec.grade, theme:"racing"}); }
+  try{ return buildSet("mixed", 2, spec.count, "steady", {grade:spec.grade, theme:"racing"}, spec.version < 2); }
   finally{ Math.random = orig; }
 }
 
